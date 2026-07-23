@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Manage Users{% endblock %}
+{% block content %}
+<div data-aos="fade-up">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold"><i class="fa-solid fa-users text-red-400"></i> User Management</h1>
+            <p class="text-zinc-400 text-sm mt-1">{{ users|length }} total users • You can enable/disable, grant premium, issue certificates</p>
+        </div>
+        <a href="{{ url_for('admin_dashboard') }}" class="btn-secondary text-sm"><i class="fa-solid fa-arrow-left"></i> Back</a>
+    </div>
+
+    <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-red-900/50 bg-zinc-800/50">
+                        <th class="text-left p-4 font-semibold text-zinc-300">User</th>
+                        <th class="text-left p-4 font-semibold text-zinc-300">Email</th>
+                        <th class="text-center p-4 font-semibold text-zinc-300">Status</th>
+                        <th class="text-center p-4 font-semibold text-zinc-300">Premium</th>
+                        <th class="text-center p-4 font-semibold text-zinc-300">Batch %</th>
+                        <th class="text-center p-4 font-semibold text-zinc-300">Exam</th>
+                        <th class="text-center p-4 font-semibold text-zinc-300">Certificate</th>
+                        <th class="text-center p-4 font-semibold text-zinc-300">Access</th>
+                        <th class="text-right p-4 font-semibold text-zinc-300">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr class="border-b border-red-900/30 hover:bg-zinc-700/20 transition-colors">
+                        <td class="p-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-red-500 to-red-600 flex items-center justify-center text-white font-bold text-sm">{{ u.username[0]|upper }}</div>
+                                <span class="font-medium">{{ u.username }}</span>
+                            </div>
+                        </td>
+                        <td class="p-4 text-zinc-400">{{ u.email }}</td>
+                        <td class="p-4 text-center">
+                            {% if u.get('is_active', True) %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-400">Active</span>
+                            {% else %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-red-500/20 text-red-400">Disabled</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4 text-center">
+                            {% if u.get('is_premium') %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-amber-500/20 text-amber-400"><i class="fa-solid fa-crown"></i> Premium</span>
+                            {% else %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-zinc-700/50 text-zinc-400">Free</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4 text-center">
+                            <span class="font-mono">{{ u.get('batch_progress', 0) }}%</span>
+                        </td>
+                        <td class="p-4 text-center">
+                            {% if u.get('exam_passed') %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-400">✅ Passed</span>
+                            {% else %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-amber-500/20 text-amber-400">⏳</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4 text-center">
+                            {% if u.get('certificate_issued') %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-400">Issued</span>
+                            {% else %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-zinc-700/50 text-zinc-400">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4 text-center">
+                            <a href="{{ url_for('admin_student_access', user_id=u._id) }}" class="btn-primary text-xs py-1.5 px-3">
+                                <i class="fa-solid fa-key"></i> Access
+                            </a>
+                        </td>
+                        <td class="p-4 text-right">
+                            <div class="flex items-center justify-end gap-2">
+                                <form method="POST" action="{{ url_for('admin_toggle_user', user_id=u._id) }}" class="inline" onsubmit="return confirm('Toggle user status?')">
+                                    <button class="text-xs px-3 py-1.5 rounded-lg {% if u.get('is_active', True) %}bg-red-500/20 text-red-400 hover:bg-red-500/30{% else %}bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30{% endif %} transition-colors">
+                                        <i class="fa-solid {% if u.get('is_active', True) %}fa-ban{% else %}fa-check{% endif %}"></i>
+                                        {{ 'Disable' if u.get('is_active', True) else 'Enable' }}
+                                    </button>
+                                </form>
+                                {% if not u.get('is_premium') %}
+                                <form method="POST" action="{{ url_for('admin_toggle_premium', user_id=u._id) }}" class="inline" onsubmit="return confirm('Grant premium access?')">
+                                    <button class="text-xs px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 transition-colors">
+                                        <i class="fa-solid fa-crown"></i> Premium
+                                    </button>
+                                </form>
+                                {% endif %}
+                                {% if not u.get('certificate_issued') and u.get('exam_passed') %}
+                                <form method="POST" action="{{ url_for('admin_issue_certificate', user_id=u._id) }}" class="inline" onsubmit="return confirm('Issue certificate?')">
+                                    <button class="text-xs px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 transition-colors">
+                                        <i class="fa-solid fa-certificate"></i> Certify
+                                    </button>
+                                </form>
+                                {% endif %}
+                                <form method="POST" action="{{ url_for('admin_reset_password', user_id=u._id) }}" class="inline" onsubmit="return confirm('Reset password to reset@123?')">
+                                    <button class="text-xs px-3 py-1.5 rounded-lg bg-zinc-700/50 text-zinc-400 hover:bg-zinc-700/70 transition-colors">
+                                        <i class="fa-solid fa-key"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="9" class="p-8 text-center text-zinc-500">No users registered yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

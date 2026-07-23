@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div data-aos="fade-up">
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-3xl font-bold"><i class="fa-solid fa-shield-halved text-red-400"></i> Admin Panel</h1>
+            <p class="text-zinc-400 mt-1">Harsha Bhai — you control everything here.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('admin_settings') }}" class="btn-secondary text-sm"><i class="fa-solid fa-gear"></i> Settings</a>
+            <a href="{{ url_for('admin_reports') }}" class="btn-secondary text-sm"><i class="fa-solid fa-chart-simple"></i> Reports</a>
+        </div>
+    </div>
+
+    <div class="grid md:grid-cols-4 gap-4 mb-8">
+        <div class="card p-5 text-center border-red-500/20">
+            <div class="text-3xl font-bold gradient-text">{{ total_users }}</div>
+            <div class="text-sm text-zinc-400">Total Users</div>
+        </div>
+        <div class="card p-5 text-center border-emerald-500/20">
+            <div class="text-3xl font-bold gradient-text">{{ active_today }}</div>
+            <div class="text-sm text-zinc-400">Active Today</div>
+        </div>
+        <div class="card p-5 text-center border-amber-500/20">
+            <div class="text-3xl font-bold gradient-text">{{ pending_exams }}</div>
+            <div class="text-sm text-zinc-400">Pending Exams</div>
+        </div>
+        <div class="card p-5 text-center border-red-500/20">
+            <div class="text-3xl font-bold gradient-text">{{ total_submissions }}</div>
+            <div class="text-sm text-zinc-400">Total Submissions</div>
+        </div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-8">
+        <div>
+            <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-emerald-400"></i> Today's Activity</h2>
+            <div class="card p-4">
+                {% if today_activity %}
+                <div class="space-y-2">
+                    {% for act in today_activity %}
+                    <div class="flex items-center justify-between text-sm border-b border-red-900/30 pb-2 last:border-0">
+                        <span class="capitalize">{{ act._id|replace('_', ' ') }}</span>
+                        <span class="font-bold text-red-400">{{ act.count }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-zinc-500 text-sm text-center py-4">No activity today.</p>
+                {% endif %}
+            </div>
+
+            <h2 class="text-xl font-bold mt-8 mb-4 flex items-center gap-2"><i class="fa-solid fa-users text-red-400"></i> Recent Users</h2>
+            <div class="card p-4">
+                {% if recent_users %}
+                <div class="space-y-2">
+                    {% for u in recent_users[:5] %}
+                    <div class="flex items-center justify-between text-sm border-b border-red-900/30 pb-2 last:border-0">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-red-600 flex items-center justify-center text-white text-xs font-bold">{{ u.username[0]|upper }}</div>
+                            <div>
+                                <p class="font-medium">{{ u.username }}</p>
+                                <p class="text-xs text-zinc-500">{{ u.email }}</p>
+                            </div>
+                        </div>
+                        <span class="text-xs text-zinc-500">{{ u.created_at.strftime('%d %b') if u.created_at else '' }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-zinc-500 text-sm text-center py-4">No users yet.</p>
+                {% endif %}
+                <a href="{{ url_for('admin_users') }}" class="text-sm text-red-400 hover:underline mt-3 inline-block">View all users →</a>
+            </div>
+        </div>
+
+        <div>
+            <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><i class="fa-solid fa-pen-to-square text-red-400"></i> Pending Exam Submissions</h2>
+            <div class="card p-4">
+                {% if recent_submissions %}
+                <div class="space-y-3">
+                    {% for sub in recent_submissions[:5] %}
+                    {% set user = sub.user_id|string %}
+                    <div class="flex items-center justify-between text-sm border-b border-red-900/30 pb-3 last:border-0">
+                        <div>
+                            <span class="font-medium">Set {{ sub.set_number }}</span>
+                            <span class="text-xs text-zinc-500 ml-2">{{ sub.submitted_at.strftime('%H:%M') if sub.submitted_at else '' }}</span>
+                        </div>
+                        <span class="px-2 py-1 rounded text-xs {% if sub.status == 'pending' %}bg-amber-500/20 text-amber-400{% elif sub.status == 'graded' %}bg-emerald-500/20 text-emerald-400{% else %}bg-red-500/20 text-red-400{% endif %}">
+                            {{ sub.status|title }}
+                        </span>
+                        {% if sub.status == 'pending' %}
+                        <a href="{{ url_for('admin_grade_exam', submission_id=sub._id) }}" class="btn-primary text-xs py-1 px-3">Grade</a>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-zinc-500 text-sm text-center py-4">No submissions yet.</p>
+                {% endif %}
+                <a href="{{ url_for('admin_exams') }}" class="text-sm text-red-400 hover:underline mt-3 inline-block">View all submissions →</a>
+            </div>
+
+            <h2 class="text-xl font-bold mt-8 mb-4 flex items-center gap-2"><i class="fa-solid fa-bolt text-red-400"></i> Quick Actions</h2>
+            <div class="grid grid-cols-2 gap-3">
+                <a href="{{ url_for('admin_users') }}" class="card p-4 text-center hover:border-red-500/30">
+                    <i class="fa-solid fa-users text-2xl text-red-400"></i>
+                    <p class="text-sm mt-2">Manage Users</p>
+                </a>
+                <a href="{{ url_for('admin_exams') }}" class="card p-4 text-center hover:border-red-500/30">
+                    <i class="fa-solid fa-file-pen text-2xl text-red-400"></i>
+                    <p class="text-sm mt-2">Grade Exams</p>
+                </a>
+                <a href="{{ url_for('admin_settings') }}" class="card p-4 text-center hover:border-emerald-500/30">
+                    <i class="fa-solid fa-gear text-2xl text-emerald-400"></i>
+                    <p class="text-sm mt-2">Settings</p>
+                </a>
+                <a href="{{ url_for('admin_python_content') }}" class="card p-4 text-center hover:border-red-500/30">
+                    <i class="fa-solid fa-pen text-2xl text-red-400"></i>
+                    <p class="text-sm mt-2">Python Content</p>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

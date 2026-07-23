@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Login - Harsha Bhai Learning{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com">
+    tailwind.config = { theme: { extend: { colors: { cyber: { dark: '#0a0a0a', black: '#0f0f0f', red: '#dc2626', light: '#ef4444', accent: '#ff0040', glow: '#ff1a1a' } } } } }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Courier New', 'Consolas', monospace;
+            background: #0a0a0a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(220, 38, 38, 0.03) 2px, rgba(220, 38, 38, 0.03) 4px);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .cyber-grid {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background-image: linear-gradient(rgba(220,38,38,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(220,38,38,0.05) 1px, transparent 1px);
+            background-size: 40px 40px; pointer-events: none; z-index: 0;
+        }
+        .scan-line {
+            position: fixed; top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255,0,64,0.3), transparent);
+            z-index: 1; pointer-events: none; animation: scan 4s linear infinite;
+        }
+        @keyframes scan { 0% { transform: translateY(0); } 100% { transform: translateY(100vh); } }
+        .glass {
+            background: rgba(10, 10, 10, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(220, 38, 38, 0.15);
+        }
+        .input-field {
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(220, 38, 38, 0.2);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            color: #e2e8f0;
+            width: 100%;
+            transition: all 0.3s ease;
+            outline: none;
+            font-family: 'Courier New', monospace;
+        }
+        .input-field:focus {
+            border-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 700;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(220, 38, 38, 0.4);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-family: 'Courier New', monospace;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(220, 38, 38, 0.5);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #dc2626, #ff0040, #ef4444);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .toast { position: fixed; top: 1rem; right: 1rem; z-index: 9999; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div class="cyber-grid"></div>
+    <div class="scan-line"></div>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="toast space-y-2">
+        {% for category, message in messages %}
+        <div class="px-6 py-3 rounded-xl shadow-2xl border text-sm font-medium flex items-center gap-3 transition-all cursor-pointer"
+             x-init="setTimeout(() => $el.remove(), 5000)"
+             @click="$el.remove()"
+             style="background: {% if category == 'success' %}rgba(22, 163, 74, 0.15){% elif category == 'danger' %}rgba(220, 38, 38, 0.2){% elif category == 'warning' %}rgba(245, 158, 11, 0.15){% else %}rgba(220, 38, 38, 0.1){% endif %};
+                     border: 1px solid {% if category == 'success' %}rgba(22, 163, 74, 0.3){% elif category == 'danger' %}rgba(220, 38, 38, 0.5){% elif category == 'warning' %}rgba(245, 158, 11, 0.3){% else %}rgba(220, 38, 38, 0.3){% endif %};">
+            <i class="fa-solid {% if category == 'success' %}fa-check-circle text-emerald-400{% elif category == 'danger' %}fa-exclamation-circle text-red-500{% elif category == 'warning' %}fa-exclamation-triangle text-amber-400{% else %}fa-info-circle text-red-400{% endif %}"></i>
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <div class="min-h-screen flex items-center justify-center relative z-10">
+        <div class="w-full max-w-md" data-aos="fade-up">
+            <div class="glass p-8 rounded-xl cyber-border">
+                <div class="text-center mb-8">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center text-white text-2xl font-bold mx-auto mb-4" style="text-shadow: 0 0 15px rgba(220,38,38,0.5); box-shadow: 0 0 20px rgba(220,38,38,0.3);">HB</div>
+                    <h1 class="text-2xl font-bold glow-text gradient-text">ACCESS TERMINAL</h1>
+                    <p class="text-zinc-500 text-sm mt-2 font-mono">Authenticate to continue</p>
+                </div>
+                <form method="POST" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-zinc-400 mb-2 font-mono">USERNAME / EMAIL</label>
+                        <input type="text" name="username" required class="input-field" placeholder="enter_credentials">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-zinc-400 mb-2 font-mono">PASSWORD</label>
+                        <input type="password" name="password" required class="input-field" placeholder="********">
+                    </div>
+                    <button type="submit" class="btn-primary w-full justify-center text-lg py-3">
+                        <i class="fa-solid fa-right-to-bracket"></i> LOGIN
+                    </button>
+                </form>
+                <p class="text-center text-sm text-zinc-600 mt-6 font-mono">
+                    Access is admin-managed. Contact Harsha Bhai for an account.
+                </p>
+                <p class="text-center mt-4">
+                    <a href="{{ url_for('index') }}" class="text-xs text-zinc-600 hover:text-zinc-400 font-mono">&lt; Back to Home</a>
+                </p>
+            </div>
+            <p class="text-center text-xs text-zinc-700 mt-4 font-mono">[ CYBER SECURE v2.0 ]</p>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script>AOS.init({ duration: 800, once: true });</script>
+</body>
+</html>

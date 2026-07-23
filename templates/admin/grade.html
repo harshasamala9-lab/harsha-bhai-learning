@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Grade Exam{% endblock %}
+{% block content %}
+<div data-aos="fade-up" class="max-w-4xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <a href="{{ url_for('admin_exams') }}" class="btn-secondary text-sm py-2 px-3"><i class="fa-solid fa-arrow-left"></i></a>
+            <h1 class="text-2xl font-bold mt-2">Grading: Set {{ submission.set_number }}</h1>
+            <p class="text-sm text-zinc-400">Student ID: {{ submission.user_id[:12] }}... • Submitted: {{ submission.submitted_at.strftime('%d %b %Y %H:%M') if submission.submitted_at else 'N/A' }}</p>
+        </div>
+        <div class="text-right">
+            {% if submission.tab_switches > 0 %}
+            <span class="text-xs px-3 py-1.5 rounded-lg bg-red-500/20 text-red-400"><i class="fa-solid fa-triangle-exclamation"></i> {{ submission.tab_switches }} tab switches</span>
+            {% endif %}
+            {% if submission.fullscreen_exits > 0 %}
+            <span class="text-xs px-3 py-1.5 rounded-lg bg-red-500/20 text-red-400 ml-2"><i class="fa-solid fa-expand"></i> Fullscreen exits: {{ submission.fullscreen_exits }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if submission.file_path %}
+    <div class="card p-4 mb-6 border-red-500/20">
+        <h3 class="font-semibold flex items-center gap-2"><i class="fa-solid fa-file text-red-400"></i> Uploaded Answer File</h3>
+        <p class="text-sm text-zinc-400 mt-1">Student uploaded a file: <strong>{{ submission.file_name or 'answer file' }}</strong></p>
+        <a href="{{ url_for('uploaded_file', filename=submission.file_name) if submission.file_name else '#' }}" class="btn-primary text-sm mt-3 inline-block" target="_blank" {% if not submission.file_name %}onclick="event.preventDefault()"{% endif %}>
+            <i class="fa-solid fa-download"></i> Download File
+        </a>
+    </div>
+    {% endif %}
+
+    <form method="POST">
+        {% for q in exam_set.questions %}{% set qi = loop.index0 %}
+        <div class="card p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <span class="text-sm px-3 py-1 rounded-full bg-red-500/20 text-red-400">Q{{ q.question_number }}</span>
+                <div class="flex items-center gap-2">
+                    <span class="text-sm text-zinc-400">{{ q.marks }} marks</span>
+                    <select name="q_{{ qi }}" class="text-sm bg-zinc-700/50 border border-red-800/50 rounded-lg px-3 py-1.5 text-white" required>
+                        <option value="0">0/{{ q.marks }}</option>
+                        {% for m in range(1, q.marks + 1) %}
+                        <option value="{{ m }}">{{ m }}/{{ q.marks }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="text-zinc-200 mb-4 whitespace-pre-line font-medium">{{ q.question }}</div>
+            <div class="mb-3">
+                <label class="text-sm font-semibold text-amber-400 mb-2 block">Student's Answer:</label>
+                <div class="p-4 rounded-xl bg-zinc-800/50 border border-red-900/30 font-mono text-sm text-zinc-300 whitespace-pre-wrap">
+                    {{ submission.answers.get(qi|string, 'No answer provided.') }}
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-zinc-500">
+                <i class="fa-regular fa-lightbulb"></i>
+                <span>Topics: {{ q.topics|join(', ') }}</span>
+            </div>
+        </div>
+        {% endfor %}
+
+        <div class="card p-6 border-amber-500/20">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="font-semibold text-lg">Final Score</h3>
+                    <p class="text-sm text-zinc-400">Pass mark: {{ exam_set.pass_percentage }}% (70/100)</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    {% if submission.status == 'pending' or submission.status == 'graded' %}
+                    <button type="submit" class="btn-primary text-lg px-8 py-3" onclick="return confirm('Submit grade?')">
+                        <i class="fa-solid fa-check-circle"></i> Submit Grade
+                    </button>
+                    {% endif %}
+                    {% if submission.tab_switches > 2 %}
+                    <form method="POST" action="{{ url_for('admin_invalidate_exam', submission_id=submission._id) }}" class="inline" onsubmit="return confirm('Invalidate this exam?')">
+                        <button class="btn-secondary text-lg px-6 py-3 border-red-500/30 text-red-400">
+                            <i class="fa-solid fa-ban"></i> Invalidate
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </form>
+
+    {% if submission.status == 'graded' and submission.score is not none %}
+    <div class="card p-6 mt-6 text-center {% if submission.score >= 70 %}border-emerald-500/30 bg-emerald-500/5{% else %}border-red-500/30 bg-red-500/5{% endif %}">
+        <h2 class="text-2xl font-bold {% if submission.score >= 70 %}text-emerald-400{% else %}text-red-400{% endif %}">
+            {% if submission.score >= 70 %}✅ PASSED{% else %}❌ FAILED{% endif %}
+        </h2>
+        <p class="text-4xl font-bold mt-2 {% if submission.score >= 70 %}text-emerald-400{% else %}text-red-400{% endif %}">{{ submission.score }}%</p>
+        <p class="text-sm text-zinc-400 mt-2">Graded by {{ submission.graded_by }} on {{ submission.graded_at.strftime('%d %b %Y %H:%M') if submission.graded_at else 'N/A' }}</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

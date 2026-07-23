@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HarshaBhaiLearning</string>
+    <string name="title_activity_main">HarshaBhaiLearning</string>
+    <string name="package_name">com.harshabhai.learning</string>
+    <string name="custom_url_scheme">com.harshabhai.learning</string>
+</resources>

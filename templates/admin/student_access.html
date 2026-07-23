@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Student Access Control{% endblock %}
+{% block content %}
+<div data-aos="fade-up">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <a href="{{ url_for('admin_users') }}" class="btn-secondary text-sm mb-3 inline-block"><i class="fa-solid fa-arrow-left"></i> Back to Users</a>
+            <h1 class="text-2xl font-bold mt-2"><i class="fa-solid fa-key text-red-400"></i> Access Control</h1>
+        </div>
+    </div>
+
+    <div class="card p-5 mb-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-red-500 to-red-600 flex items-center justify-center text-white font-bold">{{ student.username[0]|upper }}</div>
+                    <div>
+                        <h2 class="text-xl font-bold glow-text">{{ student.username }}</h2>
+                        <p class="text-sm text-zinc-400">{{ student.email }}</p>
+                    </div>
+                </div>
+                <p class="text-xs text-zinc-500">Joined {{ student.created_at.strftime('%d %b %Y') if student.created_at else '—' }}</p>
+            </div>
+            <div class="w-full max-w-xs">
+                <div class="flex items-center justify-between text-sm mb-1">
+                    <span class="text-zinc-400">Batch Progress</span>
+                    <span class="font-mono text-red-400">{{ student.get('batch_progress', 0) }}%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: {{ student.get('batch_progress', 0) }}%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-4 mb-6">
+        <div class="flex flex-wrap items-center gap-3">
+            <span class="text-sm font-semibold text-zinc-300"><i class="fa-solid fa-bolt text-amber-400"></i> Quick Actions</span>
+            <form method="POST" action="{{ url_for('admin_unlock_all_lessons', user_id=student._id) }}" class="inline" onsubmit="return confirm('Unlock ALL lessons for {{ student.username }}?')">
+                <button class="btn-primary text-xs py-1.5 px-3"><i class="fa-solid fa-lock-open"></i> Unlock All Lessons</button>
+            </form>
+            <form method="POST" action="{{ url_for('admin_lock_all_lessons', user_id=student._id) }}" class="inline" onsubmit="return confirm('Lock ALL lessons for {{ student.username }}?')">
+                <button class="btn-secondary text-xs py-1.5 px-3"><i class="fa-solid fa-lock"></i> Lock All</button>
+            </form>
+            <form method="POST" action="{{ url_for('admin_reset_quizzes', user_id=student._id) }}" class="inline" onsubmit="return confirm('Reset all quiz data for {{ student.username }}? This cannot be undone.')">
+                <button class="text-xs py-1.5 px-3 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors"><i class="fa-solid fa-rotate-left"></i> Reset Quizzes</button>
+            </form>
+        </div>
+    </div>
+
+    <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><i class="fa-solid fa-book text-red-400"></i> Lesson Access</h2>
+    {% for module in modules %}
+    {% set module_lessons = lessons|selectattr('module', 'equalto', module._id)|list %}
+    {% if module_lessons %}
+    <div class="card p-4 mb-4">
+        <div class="flex items-center justify-between mb-3 border-b border-red-900/30 pb-3">
+            <h3 class="text-lg font-bold"><i class="fa-solid fa-folder-open text-emerald-400"></i> {{ module.title }}</h3>
+            <span class="text-xs px-2 py-1 rounded-full bg-zinc-700/50 text-zinc-400">{{ module_lessons|length }} lesson{{ 's' if module_lessons|length != 1 }}</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-red-900/50 bg-zinc-800/50">
+                        <th class="text-left p-3 font-semibold text-zinc-400 w-12">#</th>
+                        <th class="text-left p-3 font-semibold text-zinc-400">Lesson</th>
+                        <th class="text-center p-3 font-semibold text-zinc-400 w-20">Duration</th>
+                        <th class="text-center p-3 font-semibold text-zinc-400 w-32">Lock Status</th>
+                        <th class="text-center p-3 font-semibold text-zinc-400 w-32">Quiz Status</th>
+                        <th class="text-center p-3 font-semibold text-zinc-400 w-20">Score</th>
+                        <th class="text-center p-3 font-semibold text-zinc-400 w-32">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lesson in module_lessons %}
+                    {% set lesson_id = lesson._id|string %}
+                    {% set is_unlocked = lesson_id in access.get('unlocked_lessons', []) %}
+                    {% set qdata = quiz_data.get(lesson_id, {}) %}
+                    {% set is_passed = qdata.get('passed', false) %}
+                    {% set is_taken = qdata.get('taken', false) %}
+                    {% set score = qdata.get('score', 0) %}
+                    {% set total = qdata.get('total', 0) %}
+                    <tr class="border-b border-red-900/20 hover:bg-zinc-700/20 transition-colors">
+                        <td class="p-3 font-mono text-zinc-500">{{ lesson.order if lesson.order else loop.index }}</td>
+                        <td class="p-3 font-medium">{{ lesson.title }}</td>
+                        <td class="p-3 text-center text-zinc-400">{{ lesson.duration if lesson.duration else '—' }}</td>
+                        <td class="p-3 text-center">
+                            {% if is_unlocked %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-400">🔓 Unlocked</span>
+                            {% else %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-red-500/20 text-red-400">🔒 Locked</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-3 text-center">
+                            {% if is_passed %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-400">✅ Passed</span>
+                            {% elif is_taken %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-red-500/20 text-red-400">❌ Not Passed</span>
+                            {% else %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-amber-500/20 text-amber-400">⏳ Not Taken</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-3 text-center font-mono text-zinc-300">
+                            {% if is_taken %}{{ score }}/{{ total }}{% else %}—{% endif %}
+                        </td>
+                        <td class="p-3 text-center">
+                            <form method="POST" action="{{ url_for('admin_toggle_lesson', user_id=student._id, lesson_id=lesson._id) }}" class="inline">
+                                <button class="text-xs py-1.5 px-3 rounded-lg transition-colors {% if is_unlocked %}bg-red-500/20 text-red-400 hover:bg-red-500/30{% else %}bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30{% endif %}">
+                                    <i class="fa-solid {% if is_unlocked %}fa-lock{% else %}fa-lock-open{% endif %}"></i>
+                                    {{ 'Lock' if is_unlocked else 'Unlock' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="card p-6 text-center">
+        <p class="text-zinc-500">No lessons found.</p>
+    </div>
+    {% endfor %}
+
+    <h2 class="text-xl font-bold mb-4 mt-8 flex items-center gap-2"><i class="fa-solid fa-file-pen text-red-400"></i> Exam Access</h2>
+    <div class="card p-4 mb-6">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-red-900/50 bg-zinc-800/50">
+                        <th class="text-left p-3 font-semibold text-zinc-400">Set</th>
+                        <th class="text-left p-3 font-semibold text-zinc-400">Status</th>
+                        <th class="text-center p-3 font-semibold text-zinc-400 w-32">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for set_num in range(1, 11) %}
+                    {% set set_str = set_num|string %}
+                    {% set is_unlocked = set_str in access.get('unlocked_exams', []) %}
+                    <tr class="border-b border-red-900/20 hover:bg-zinc-700/20 transition-colors">
+                        <td class="p-3 font-medium">Exam Set {{ set_num }}</td>
+                        <td class="p-3">
+                            {% if is_unlocked %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-400">🔓 Unlocked</span>
+                            {% else %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-red-500/20 text-red-400">🔒 Locked</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-3 text-center">
+                            <form method="POST" action="{{ url_for('admin_toggle_exam', user_id=student._id, set_number=set_num) }}" class="inline">
+                                <button class="text-xs py-1.5 px-3 rounded-lg transition-colors {% if is_unlocked %}bg-red-500/20 text-red-400 hover:bg-red-500/30{% else %}bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30{% endif %}">
+                                    <i class="fa-solid {% if is_unlocked %}fa-lock{% else %}fa-lock-open{% endif %}"></i>
+                                    {{ 'Lock' if is_unlocked else 'Unlock' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <h2 class="text-xl font-bold mb-4 mt-8 flex items-center gap-2"><i class="fa-brands fa-python text-emerald-400"></i> Python Access</h2>
+    <div class="card p-4 mb-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="font-medium">Python Course Access</p>
+                <p class="text-sm text-zinc-400">Coming soon — toggle access for the Python scripting module.</p>
+            </div>
+            {% set python_unlocked = access.get('python_access', false) %}
+            <form method="POST" action="{{ url_for('admin_toggle_python', user_id=student._id) }}" class="inline">
+                <button class="text-xs py-1.5 px-4 rounded-lg transition-colors {% if python_unlocked %}bg-red-500/20 text-red-400 hover:bg-red-500/30{% else %}bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30{% endif %}">
+                    <i class="fa-solid {% if python_unlocked %}fa-toggle-on{% else %}fa-toggle-off{% endif %}"></i>
+                    {{ 'Disable' if python_unlocked else 'Enable' }}
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

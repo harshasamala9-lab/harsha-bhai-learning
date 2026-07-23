@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}{{ exam_set.title }}{% endblock %}
+{% block extra_head %}
+<style>
+    .exam-container { max-width: 900px; margin: 0 auto; }
+    .question-card { background: rgba(24, 24, 27, 0.7); border: 1px solid rgba(113, 113, 122, 0.1); border-radius: 1rem; padding: 2rem; margin-bottom: 2rem; }
+    .question-card textarea { min-height: 150px; font-family: 'Courier New', monospace; font-size: 14px; line-height: 1.6; }
+    #timer { font-variant-numeric: tabular-nums; }
+    .cheat-warning { animation: pulse-warning 1s infinite; }
+    @keyframes pulse-warning { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    [x-cloak] { display: none !important; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="exam-container" data-aos="fade-up" x-data="examController()">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <a href="{{ url_for('exam_list') }}" class="btn-secondary text-sm py-2 px-3"><i class="fa-solid fa-arrow-left"></i></a>
+            <h1 class="text-2xl font-bold mt-2">{{ exam_set.title }}</h1>
+            <p class="text-sm text-zinc-400">Write answers only • 5 questions • {{ exam_set.time_limit }} minutes</p>
+        </div>
+        <div class="text-center" id="timer" :class="timeLeft < 300 ? 'text-red-400 cheat-warning' : 'text-red-400'">
+            <div class="text-3xl font-bold" x-text="formatTime(timeLeft)"></div>
+            <div class="text-xs text-zinc-500">Time Remaining</div>
+        </div>
+    </div>
+
+    <div class="card p-4 mb-6 border-amber-500/20 bg-gradient-to-r from-amber-500/10 to-red-500/10">
+        <div class="flex items-start gap-3 text-sm">
+            <i class="fa-solid fa-triangle-exclamation text-amber-400 mt-1"></i>
+            <div>
+                <p class="font-semibold text-amber-400">⚠️ Anti-Cheat Active</p>
+                <ul class="text-zinc-400 mt-1 space-y-1">
+                    <li>🚫 No copy/paste — disabled during exam</li>
+                    <li>🚫 No right-click</li>
+                    <li>🔍 Tab switches are detected and logged</li>
+                    <li>📱 Leaving fullscreen = exam flagged</li>
+                    <li>⏱️ Auto-submit when timer reaches zero</li>
+                </ul>
+                <p class="text-xs text-zinc-500 mt-2">Tab switches: <span x-text="tabSwitches" class="text-white font-bold"></span></p>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('exam_submit', set_number=exam_set.set_number) }}" enctype="multipart/form-data" id="examForm" @submit.prevent="submitExam()">
+        {% for q in exam_set.questions %}
+        {% set q_index = loop.index0 %}
+        <div class="question-card">
+            <div class="flex items-center justify-between mb-4">
+                <span class="text-sm px-3 py-1 rounded-full bg-red-500/20 text-red-400">Question {{ q.question_number }}</span>
+                <span class="text-sm text-amber-400">{{ q.marks }} marks</span>
+            </div>
+            <div class="text-zinc-200 mb-4 leading-relaxed whitespace-pre-line font-medium">{{ q.question }}</div>
+            <div class="mb-3">
+                <label class="text-sm text-zinc-400 mb-2 block">Your Answer (write only, no copy-paste):</label>
+                <textarea name="answer_{{ q_index }}" class="input-field font-mono" rows="6"
+                    oncopy="return false" onpaste="return false" oncut="return false"
+                    oncontextmenu="return false"
+                    placeholder="Write your batch script answer here..."
+                    x-ref="answer_{{ loop.index0 }}"
+                    :disabled="submitted"></textarea>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-zinc-500">
+                <i class="fa-solid fa-info-circle"></i>
+                <span>Answer as complete batch script. Explain your code.</span>
+            </div>
+        </div>
+        {% endfor %}
+
+        <div class="question-card border-dashed border-red-500/30">
+            <h3 class="font-semibold mb-3 flex items-center gap-2"><i class="fa-solid fa-upload text-red-400"></i> Upload Answer File (Optional)</h3>
+            <p class="text-sm text-zinc-400 mb-3">You can also upload a file with your answers (PDF, DOCX, TXT, ZIP).</p>
+            <input type="file" name="answer_file" accept=".pdf,.docx,.doc,.txt,.zip,.rar" class="input-field">
+        </div>
+
+        <input type="hidden" name="tab_switches" x-model="tabSwitches">
+        <input type="hidden" name="fullscreen_exits" x-model="fullscreenExits">
+        <input type="hidden" name="time_taken" x-model="timeTaken">
+
+        <div class="flex items-center gap-4 mt-6">
+            <button type="submit" class="btn-primary text-lg px-8 py-4 flex-1 justify-center" :disabled="submitted" x-text="submitted ? 'Submitted!' : 'Submit Exam'">
+            </button>
+            <button type="button" onclick="if(confirm('Are you sure? Your progress will NOT be saved.')){window.location.href='{{ url_for('exam_list') }}'}" class="btn-secondary text-lg px-6 py-4">
+                Cancel
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function examController() {
+    return {
+        timeLeft: {{ exam_set.time_limit * 60 }},
+        tabSwitches: 0,
+        fullscreenExits: 0,
+        timeTaken: 0,
+        submitted: false,
+        timerInterval: null,
+
+        init() {
+            this.startTimer();
+            this.enableFullscreen();
+            this.detectTabSwitch();
+            this.disableCopyPaste();
+            window.addEventListener('beforeunload', (e) => {
+                e.preventDefault();
+                e.returnValue = '';
+            });
+        },
+
+        startTimer() {
+            this.timerInterval = setInterval(() => {
+                if (this.timeLeft > 0) {
+                    this.timeLeft--;
+                    this.timeTaken = {{ exam_set.time_limit * 60 }} - this.timeLeft;
+                } else {
+                    clearInterval(this.timerInterval);
+                    alert('Time is up! Auto-submitting...');
+                    this.submitExam();
+                }
+            }, 1000);
+        },
+
+        formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        },
+
+        enableFullscreen() {
+            try {
+                document.documentElement.requestFullscreen();
+            } catch(e) {}
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement) {
+                    this.fullscreenExits++;
+                    alert('⚠️ Fullscreen was exited! This has been recorded.');
+                }
+            });
+        },
+
+        detectTabSwitch() {
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    this.tabSwitches++;
+                }
+            });
+        },
+
+        disableCopyPaste() {
+            document.addEventListener('copy', (e) => e.preventDefault());
+            document.addEventListener('paste', (e) => e.preventDefault());
+            document.addEventListener('cut', (e) => e.preventDefault());
+            document.addEventListener('contextmenu', (e) => e.preventDefault());
+        },
+
+        submitExam() {
+            if (this.submitted) return;
+            if (!confirm('Submit your exam? You cannot change answers after submission.')) return;
+            this.submitted = true;
+            if (this.timerInterval) clearInterval(this.timerInterval);
+            document.getElementById('examForm').submit();
+        }
+    };
+}
+</script>
+{% endblock %}

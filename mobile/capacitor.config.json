@@ -1,0 +1,27 @@
+{
+  "appId": "com.harshabhai.learning",
+  "appName": "Harsha Bhai Cyber",
+  "webDir": "www",
+  "server": {
+    "url": "https://harshabhailearning.vercel.app",
+    "cleartext": false,
+    "allowNavigation": ["harshabhailearning.vercel.app", "*.vercel.app"]
+  },
+  "android": {
+    "buildOptions": {
+      "keystoreAlias": "harshabhai"
+    },
+    "backgroundColor": "#0a0a0a"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 2000,
+      "backgroundColor": "#0a0a0a",
+      "androidSplashResourceName": "splash"
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0a0a0a"
+    }
+  }
+}

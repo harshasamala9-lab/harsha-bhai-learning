@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Harsha Bhai Learning - Programmar{% endblock %}</title>
+    <meta name="description" content="Learn Batch Scripting, Python, and Shell Scripting with Harsha Bhai Learning">
+    <script src="https://cdn.tailwindcss.com">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cyber: {
+              dark: '#0a0a0a',
+              black: '#0f0f0f',
+              red: '#dc2626',
+              light: '#ef4444',
+              accent: '#ff0040',
+              glow: '#ff1a1a'
+            }
+          },
+          animation: {
+            'pulse-glow': 'pulseGlow 2s ease-in-out infinite',
+            'scan': 'scan 3s linear infinite',
+            'flicker': 'flicker 0.15s infinite',
+            'typing': 'typing 3.5s steps(40) 1s forwards'
+          },
+          keyframes: {
+            pulseGlow: {
+              '0%, 100%': { boxShadow: '0 0 20px rgba(220,38,38,0.3)' },
+              '50%': { boxShadow: '0 0 40px rgba(220,38,38,0.6)' }
+            },
+            scan: {
+              '0%': { transform: 'translateY(-100%)' },
+              '100%': { transform: 'translateY(100vh)' }
+            },
+            flicker: {
+              '0%, 100%': { opacity: '1' },
+              '50%': { opacity: '0.8' }
+            },
+            typing: {
+              'from': { width: '0' },
+              'to': { width: '100%' }
+            }
+          }
+        }
+      }
+    }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HBL Programmar">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', async () => {
+          try {
+            const reg = await navigator.serviceWorker.register('/static/sw.js');
+            console.log('SW registered:', reg.scope);
+            if ('periodicSync' in reg) {
+              try { await reg.periodicSync.register('update-check', { minInterval: 86400000 }); }
+              catch(e) { console.log('Periodic sync not supported'); }
+            }
+            if ('Notification' in window && Notification.permission === 'default') {
+              setTimeout(async () => {
+                const perm = await Notification.requestPermission();
+                if (perm === 'granted') {
+                  try {
+                    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: null });
+                    console.log('Push subscribed:', sub);
+                  } catch(e) { console.log('Push subscription deferred'); }
+                }
+              }, 30000);
+            }
+          } catch(e) { console.error('SW registration failed:', e); }
+        });
+      }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Courier New', 'Consolas', 'Segoe UI', monospace;
+            background: #0a0a0a;
+            color: #e2e8f0;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background:
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(220, 38, 38, 0.03) 2px, rgba(220, 38, 38, 0.03) 4px);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .cyber-grid {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image:
+                linear-gradient(rgba(220,38,38,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(220,38,38,0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .scan-line {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255,0,64,0.3), transparent);
+            z-index: 1;
+            pointer-events: none;
+            animation: scan 4s linear infinite;
+        }
+        .gradient-text, .gradient-text-red {
+            background: linear-gradient(135deg, #dc2626, #ff0040, #ef4444);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .gradient-text-red {
+            text-shadow: 0 0 20px rgba(220, 38, 38, 0.6), 0 0 40px rgba(220, 38, 38, 0.3);
+        }
+        .terminal-glow {
+            text-shadow: 0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.25);
+        }
+        .card-cyber {
+            background: rgba(10, 10, 10, 0.6);
+            border-radius: 0.75rem;
+            border: 1px solid rgba(220, 38, 38, 0.12);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .card-cyber:hover {
+            border-color: rgba(220, 38, 38, 0.35);
+            box-shadow: 0 0 30px rgba(220, 38, 38, 0.15);
+            transform: translateY(-4px);
+        }
+        .card-cyber::before {
+            content: '';
+            position: absolute;
+            top: -1px; left: 30%;
+            width: 40%; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(220,38,38,0.6), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .card-cyber:hover::before {
+            opacity: 1;
+        }
+        .progress-bar-cyber {
+            height: 6px;
+            border-radius: 99px;
+            background: rgba(30, 30, 30, 0.8);
+            overflow: hidden;
+            border: 1px solid rgba(220, 38, 38, 0.1);
+        }
+        .progress-fill-red {
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #dc2626, #ff0040);
+            transition: width 1s ease;
+            box-shadow: 0 0 10px rgba(220, 38, 38, 0.4);
+        }
+        .glass {
+            background: rgba(10, 10, 10, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(220, 38, 38, 0.15);
+        }
+        .cyber-border {
+            border: 1px solid rgba(220, 38, 38, 0.3);
+            box-shadow: 0 0 15px rgba(220, 38, 38, 0.1), inset 0 0 15px rgba(220, 38, 38, 0.05);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 700;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(220, 38, 38, 0.4);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 0.875rem;
+            font-family: 'Courier New', monospace;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(220, 38, 38, 0.5);
+            border-color: #ef4444;
+        }
+        .btn-secondary {
+            background: rgba(220, 38, 38, 0.08);
+            color: #e2e8f0;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(220, 38, 38, 0.2);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: 'Courier New', monospace;
+        }
+        .btn-secondary:hover {
+            background: rgba(220, 38, 38, 0.15);
+            border-color: rgba(220, 38, 38, 0.4);
+            transform: translateY(-1px);
+        }
+        .card {
+            background: rgba(10, 10, 10, 0.6);
+            border-radius: 0.75rem;
+            border: 1px solid rgba(220, 38, 38, 0.12);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .card:hover {
+            border-color: rgba(220, 38, 38, 0.35);
+            box-shadow: 0 0 30px rgba(220, 38, 38, 0.15);
+            transform: translateY(-4px);
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -1px; left: 30%;
+            width: 40%; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(220,38,38,0.6), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .card:hover::before {
+            opacity: 1;
+        }
+        .input-field {
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(220, 38, 38, 0.2);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            color: #e2e8f0;
+            width: 100%;
+            transition: all 0.3s ease;
+            outline: none;
+            font-family: 'Courier New', monospace;
+        }
+        .input-field:focus {
+            border-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+        }
+        .animated-bg {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: -1;
+            overflow: hidden;
+        }
+        .animated-bg span {
+            position: absolute;
+            display: block;
+            width: 20px;
+            height: 20px;
+            background: rgba(220, 38, 38, 0.03);
+            animation: float 25s infinite;
+            bottom: -150px;
+            border-radius: 2px;
+            border: 1px solid rgba(220, 38, 38, 0.05);
+        }
+        @keyframes float {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-1100px) rotate(720deg); opacity: 0; }
+        }
+        .progress-bar {
+            height: 6px;
+            border-radius: 99px;
+            background: rgba(30, 30, 30, 0.8);
+            overflow: hidden;
+            border: 1px solid rgba(220, 38, 38, 0.1);
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #dc2626, #ff0040);
+            transition: width 1s ease;
+            box-shadow: 0 0 10px rgba(220, 38, 38, 0.4);
+        }
+        .toast {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 9999;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .lock-overlay {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(4px);
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #dc2626; border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: #ef4444; }
+        @media (max-width: 640px) {
+            .container { padding-left: 1rem; padding-right: 1rem; }
+        }
+        .typing-cursor::after {
+            content: '█';
+            animation: blink 1s infinite;
+            color: #dc2626;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        .status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulseGlow 2s infinite;
+        }
+        .status-dot.online { background: #dc2626; }
+        .status-dot.offline { background: #4a4a4a; }
+        .glow-text {
+            text-shadow: 0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3);
+        }
+        .terminal-glow { text-shadow: 0 0 8px rgba(220, 38, 38, 0.4); }
+        .gradient-text-red { background: linear-gradient(135deg, #dc2626, #ff0040); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .card-cyber { background: rgba(10, 10, 10, 0.6); border-radius: 0.75rem; border: 1px solid rgba(220, 38, 38, 0.12); transition: all 0.3s ease; position: relative; overflow: hidden; }
+        .card-cyber:hover { border-color: rgba(220, 38, 38, 0.35); box-shadow: 0 0 30px rgba(220, 38, 38, 0.15); transform: translateY(-4px); }
+        .card-cyber::before { content: ''; position: absolute; top: -1px; left: 30%; width: 40%; height: 1px; background: linear-gradient(90deg, transparent, rgba(220,38,38,0.6), transparent); opacity: 0; transition: opacity 0.3s; }
+        .card-cyber:hover::before { opacity: 1; }
+        .matrix-bg {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(ellipse at center, rgba(220,38,38,0.02) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .demo-badge {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            color: white;
+            font-size: 0.65rem;
+            padding: 2px 8px;
+            border-radius: 3px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+        .plan-badge {
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            color: white;
+            font-size: 0.65rem;
+            padding: 2px 8px;
+            border-radius: 3px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body x-data="{ sidebarOpen: false, darkMode: true }">
+    <div class="cyber-grid"></div>
+    <div class="scan-line"></div>
+    <div class="matrix-bg"></div>
+    <div class="animated-bg">
+        {% for i in range(15) %}
+        <span style="left: {{ i * 7 }}%; animation-delay: {{ i * 1.5 }}s; animation-duration: {{ 18 + i * 2 }}s; width: {{ 8 + i * 4 }}px; height: {{ 8 + i * 4 }}px;"></span>
+        {% endfor %}
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="toast space-y-2" id="flash-container">
+        {% for category, message in messages %}
+        <div class="px-6 py-3 rounded-xl shadow-2xl border text-sm font-medium flex items-center gap-3 transition-all cursor-pointer"
+             x-init="setTimeout(() => $el.remove(), 5000)"
+             @click="$el.remove()"
+             style="background: {% if category == 'success' %}rgba(22, 163, 74, 0.15){% elif category == 'danger' %}rgba(220, 38, 38, 0.2){% elif category == 'warning' %}rgba(245, 158, 11, 0.15){% else %}rgba(220, 38, 38, 0.1){% endif %};
+                     border: 1px solid {% if category == 'success' %}rgba(22, 163, 74, 0.3){% elif category == 'danger' %}rgba(220, 38, 38, 0.5){% elif category == 'warning' %}rgba(245, 158, 11, 0.3){% else %}rgba(220, 38, 38, 0.3){% endif %};">
+            <i class="fa-solid {% if category == 'success' %}fa-check-circle text-emerald-400{% elif category == 'danger' %}fa-exclamation-circle text-red-500{% elif category == 'warning' %}fa-exclamation-triangle text-amber-400{% else %}fa-info-circle text-red-400{% endif %}"></i>
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <div id="notif-prompt" class="hidden fixed top-20 right-4 z-50 max-w-xs p-4 rounded-xl shadow-2xl border transition-all duration-500" style="background:rgba(10,10,10,0.95);border-color:rgba(220,38,38,0.3);">
+      <div class="flex items-start gap-3">
+        <i class="fa-solid fa-bell text-red-400 mt-1"></i>
+        <div class="flex-1">
+          <p class="text-sm font-medium text-white">Stay updated!</p>
+          <p class="text-xs text-slate-400 mt-1">Get notified about new courses and exam results.</p>
+          <div class="flex gap-2 mt-3">
+            <button onclick="enableNotifications()" class="text-xs px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white transition-colors">Enable</button>
+            <button onclick="dismissNotifPrompt()" class="text-xs px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-slate-300 transition-colors">Later</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+    async function enableNotifications() {
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          const reg = await navigator.serviceWorker.ready;
+          await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: null });
+          document.getElementById('notif-prompt').remove();
+        }
+      } catch(e) { console.log(e); }
+    }
+    function dismissNotifPrompt() {
+      document.getElementById('notif-prompt').classList.add('opacity-0', 'translate-x-4');
+      setTimeout(() => document.getElementById('notif-prompt').remove(), 500);
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      if ('Notification' in window && Notification.permission === 'default') {
+        setTimeout(() => {
+          const el = document.getElementById('notif-prompt');
+          if (el) { el.classList.remove('hidden'); el.classList.add('animate__animated', 'animate__bounceInRight'); }
+        }, 5000);
+      }
+    });
+    </script>
+
+    <nav class="glass border-b border-red-900/30 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+            <div class="flex items-center justify-between h-16">
+                <a href="{{ url_for('index') }}" class="flex items-center gap-3 group">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center text-white font-bold text-lg group-hover:scale-110 transition-transform" style="text-shadow: 0 0 10px rgba(220,38,38,0.5);">
+                        HB
+                    </div>
+                    <div class="hidden sm:block">
+                        <span class="text-lg font-bold gradient-text glow-text">Harsha Bhai Learning</span>
+                        <span class="text-xs text-zinc-500 block -mt-1">Programmar</span>
+                    </div>
+                </a>
+
+                <div class="hidden md:flex items-center gap-6">
+                    {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('dashboard') }}" class="text-zinc-400 hover:text-red-400 transition-colors text-sm font-medium font-mono"><i class="fa-solid fa-grip mr-1"></i>Dashboard</a>
+                    <a href="{{ url_for('course_list') }}" class="text-zinc-400 hover:text-red-400 transition-colors text-sm font-medium font-mono"><i class="fa-solid fa-book mr-1"></i>Courses</a>
+                    <a href="{{ url_for('code_lab') }}" class="text-zinc-400 hover:text-red-400 transition-colors text-sm font-medium font-mono"><i class="fa-solid fa-terminal mr-1"></i>Lab</a>
+                    <a href="{{ url_for('exam_list') }}" class="text-zinc-400 hover:text-red-400 transition-colors text-sm font-medium font-mono"><i class="fa-solid fa-pen-to-square mr-1"></i>Exams</a>
+                    {% if plan_mode is not defined or not plan_mode %}
+                    <span class="demo-badge"><i class="fa-solid fa-flask"></i> DEMO</span>
+                    {% endif %}
+                    {% endif %}
+                </div>
+
+                <div class="flex items-center gap-3">
+                    {% if current_user.is_authenticated %}
+                    {% if current_user.is_admin() %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="btn-secondary text-xs py-2 px-3 border-red-800/40">
+                        <i class="fa-solid fa-shield-halved text-red-400"></i> Admin
+                    </a>
+                    {% endif %}
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" class="flex items-center gap-2 glass px-4 py-2 rounded-xl hover:bg-zinc-800/50 transition-all border border-red-900/20">
+                            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center text-white font-bold text-sm" style="text-shadow: 0 0 8px rgba(220,38,38,0.5);">
+                                {{ current_user.username[0]|upper }}
+                            </div>
+                            <span class="text-sm font-medium hidden sm:block font-mono">{{ current_user.username }}</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-zinc-500"></i>
+                        </button>
+                        <div x-show="open" @click.outside="open = false" class="absolute right-0 mt-2 w-56 glass rounded-xl border border-red-900/30 shadow-2xl overflow-hidden" x-cloak>
+                            <div class="px-4 py-3 border-b border-red-900/20">
+                                <p class="text-sm font-medium font-mono">{{ current_user.username }}</p>
+                                <p class="text-xs text-zinc-500">{{ current_user.email }}</p>
+                            </div>
+                            <a href="{{ url_for('profile') }}" class="flex items-center gap-3 px-4 py-3 hover:bg-zinc-800/30 transition-colors text-sm">
+                                <i class="fa-solid fa-user text-zinc-500 w-5"></i> Profile
+                            </a>
+                            <a href="{{ url_for('dashboard') }}" class="flex items-center gap-3 px-4 py-3 hover:bg-zinc-800/30 transition-colors text-sm">
+                                <i class="fa-solid fa-chart-simple text-zinc-500 w-5"></i> My Progress
+                            </a>
+                            <a href="{{ url_for('auth_logout') }}" class="flex items-center gap-3 px-4 py-3 hover:bg-zinc-800/30 transition-colors text-sm text-red-400 border-t border-red-900/20">
+                                <i class="fa-solid fa-right-from-bracket w-5"></i> Logout
+                            </a>
+                        </div>
+                    </div>
+                    {% else %}
+                    <a href="{{ url_for('auth_login') }}" class="btn-primary text-sm py-2 px-4">Login</a>
+                    {% endif %}
+                </div>
+
+                <button class="md:hidden glass p-2 rounded-lg border border-red-900/20" @click="sidebarOpen = !sidebarOpen">
+                    <i class="fa-solid fa-bars text-xl text-red-400"></i>
+                </button>
+            </div>
+        </div>
+
+        <div x-show="sidebarOpen" @click.outside="sidebarOpen = false" class="md:hidden glass border-t border-red-900/30" x-cloak>
+            <div class="px-4 py-3 space-y-2">
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('dashboard') }}" class="block px-4 py-3 rounded-lg hover:bg-zinc-800/30 text-sm font-mono"><i class="fa-solid fa-grip mr-2"></i>Dashboard</a>
+                <a href="{{ url_for('course_list') }}" class="block px-4 py-3 rounded-lg hover:bg-zinc-800/30 text-sm font-mono"><i class="fa-solid fa-book mr-2"></i>Courses</a>
+                <a href="{{ url_for('code_lab') }}" class="block px-4 py-3 rounded-lg hover:bg-zinc-800/30 text-sm font-mono"><i class="fa-solid fa-terminal mr-2"></i>Code Lab</a>
+                <a href="{{ url_for('exam_list') }}" class="block px-4 py-3 rounded-lg hover:bg-zinc-800/30 text-sm font-mono"><i class="fa-solid fa-pen-to-square mr-2"></i>Exams</a>
+                {% if current_user.is_admin() %}
+                <a href="{{ url_for('admin_dashboard') }}" class="block px-4 py-3 rounded-lg hover:bg-zinc-800/30 text-sm font-mono text-red-400"><i class="fa-solid fa-shield-halved mr-2"></i>Admin Panel</a>
+                {% endif %}
+                <hr class="border-red-900/20 my-2">
+                <a href="{{ url_for('profile') }}" class="block px-4 py-3 rounded-lg hover:bg-zinc-800/30 text-sm"><i class="fa-solid fa-user mr-2"></i>Profile</a>
+                <a href="{{ url_for('auth_logout') }}" class="block px-4 py-3 rounded-lg hover:bg-zinc-800/30 text-sm text-red-400"><i class="fa-solid fa-right-from-bracket mr-2"></i>Logout</a>
+                {% else %}
+                <a href="{{ url_for('auth_login') }}" class="block px-4 py-3 rounded-lg hover:bg-zinc-800/30 text-sm"><i class="fa-solid fa-right-to-bracket mr-2"></i>Login</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 relative z-10">
+        {% if settings and settings.get('daily_update') %}
+        <div class="card p-4 mb-6 border-red-500/20 bg-gradient-to-r from-red-900/10 to-zinc-900/50" data-aos="fade-down">
+            <div class="flex items-start gap-3">
+                <i class="fa-solid fa-bullhorn text-red-400 mt-1"></i>
+                <div>
+                    <p class="text-sm font-semibold text-red-400">{{ settings.get('daily_update_title', 'Daily Update') }}</p>
+                    <p class="text-sm text-zinc-300 mt-1">{{ settings.get('daily_update', '') }}</p>
+                    {% if settings.get('daily_update_date') %}
+                    <p class="text-xs text-zinc-600 mt-1">{{ settings.get('daily_update_date') }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="glass border-t border-red-900/30 mt-12 relative z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+            <div class="grid md:grid-cols-3 gap-8">
+                <div>
+                    <h3 class="text-lg font-bold gradient-text mb-3 glow-text font-mono">Harsha Bhai Learning</h3>
+                    <p class="text-sm text-zinc-500 font-mono">Master Batch Scripting, Python, and Shell Scripting with hands-on tutorials and real coding practice.</p>
+                    {% if settings and settings.get('contact_email') %}
+                    <p class="text-xs text-zinc-600 mt-2 font-mono"><i class="fa-solid fa-envelope text-red-400"></i> {{ settings.get('contact_email') }}</p>
+                    {% endif %}
+                </div>
+                <div>
+                    <h4 class="text-sm font-semibold text-zinc-400 mb-3 font-mono">Quick Links</h4>
+                    <div class="space-y-2 text-sm">
+                        <a href="{{ url_for('course_list') }}" class="block text-zinc-500 hover:text-red-400 transition-colors font-mono">Courses</a>
+                        <a href="{{ url_for('code_lab') }}" class="block text-zinc-500 hover:text-red-400 transition-colors font-mono">Code Lab</a>
+                        <a href="{{ url_for('exam_list') }}" class="block text-zinc-500 hover:text-red-400 transition-colors font-mono">Exams</a>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-sm font-semibold text-zinc-400 mb-3 font-mono">Download App</h4>
+                    <a href="{{ url_for('download_apk') }}" class="btn-primary text-sm py-2 px-4">
+                        <i class="fa-brands fa-android"></i> Download APK
+                    </a>
+                    <p class="text-xs text-zinc-600 mt-2 font-mono">Android app with Termux terminal</p>
+                </div>
+            </div>
+            <div class="border-t border-red-900/20 mt-8 pt-6 text-center text-sm text-zinc-600 font-mono">
+                &copy; {{ current_year or '2026' }} Harsha Bhai Learning - Programmar. All rights reserved.
+                <span class="mx-2">|</span>
+                <span class="text-red-400/50">v2.0 CYBER</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+        AOS.init({ duration: 800, once: true });
+        document.querySelectorAll('[x-cloak]').forEach(el => el.removeAttribute('x-cloak'));
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

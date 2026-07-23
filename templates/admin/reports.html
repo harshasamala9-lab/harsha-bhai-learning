@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div data-aos="fade-up">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold"><i class="fa-solid fa-chart-simple text-red-400"></i> User Activity Reports</h1>
+            <p class="text-sm text-zinc-400 mt-1">Last {{ days }} days • {{ user_reports|length }} users</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="{{ url_for('admin_reports', days=7) }}" class="text-xs px-3 py-1.5 rounded-lg {% if days == 7 %}bg-red-500/20 text-red-400{% else %}bg-zinc-700/30 text-zinc-400{% endif %}">7 Days</a>
+            <a href="{{ url_for('admin_reports', days=30) }}" class="text-xs px-3 py-1.5 rounded-lg {% if days == 30 %}bg-red-500/20 text-red-400{% else %}bg-zinc-700/30 text-zinc-400{% endif %}">30 Days</a>
+            <a href="{{ url_for('admin_reports', days=90) }}" class="text-xs px-3 py-1.5 rounded-lg {% if days == 90 %}bg-red-500/20 text-red-400{% else %}bg-zinc-700/30 text-zinc-400{% endif %}">90 Days</a>
+        </div>
+    </div>
+
+    <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-red-900/50 bg-zinc-800/50">
+                        <th class="text-left p-4">User</th>
+                        <th class="text-center p-4">Progress</th>
+                        <th class="text-center p-4">Activity Count</th>
+                        <th class="text-center p-4">Exams Taken</th>
+                        <th class="text-center p-4">Last Login</th>
+                        <th class="text-center p-4">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in user_reports %}
+                    <tr class="border-b border-red-900/30 hover:bg-zinc-700/20">
+                        <td class="p-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-red-600 flex items-center justify-center text-white text-xs font-bold">{{ r.user.username[0]|upper }}</div>
+                                <span class="font-medium">{{ r.user.username }}</span>
+                            </div>
+                        </td>
+                        <td class="p-4 text-center">
+                            <div class="flex items-center gap-2 justify-center">
+                                <div class="w-20 progress-bar"><div class="progress-fill" style="width: {{ r.progress }}%"></div></div>
+                                <span class="text-xs font-mono">{{ r.progress }}%</span>
+                            </div>
+                        </td>
+                        <td class="p-4 text-center font-mono">{{ r.activity_count }}</td>
+                        <td class="p-4 text-center font-mono">{{ r.exams_taken }}</td>
+                        <td class="p-4 text-center text-xs text-zinc-400">{{ r.last_login.strftime('%d %b %Y') if r.last_login else 'Never' }}</td>
+                        <td class="p-4 text-center">
+                            {% if r.user.get('is_active', True) %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-400">Active</span>
+                            {% else %}
+                            <span class="text-xs px-2 py-1 rounded-full bg-red-500/20 text-red-400">Disabled</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="p-8 text-center text-zinc-500">No users yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+  [OK] Loaded persisted data
+  [OK] Using built-in database (MongoDB not available)
+[OK] Database seeded successfully!
+============================================================
+  HARSHA BHAI LEARNING - PROGRAMMAR
+  Running on http://localhost:5000
+============================================================
+
+  Admin:  http://localhost:5000/admin
+  Login:  http://localhost:5000/login
+  Mobile APK: http://localhost:5000/download/apk
+
+ * Serving Flask app 'app'
+ * Debug mode: on

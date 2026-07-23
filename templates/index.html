@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Harsha Bhai Learning - Programmar{% endblock %}
+{% block content %}
+
+<section class="min-h-[80vh] flex items-center" data-aos="fade-up">
+    <div class="grid md:grid-cols-2 gap-12 items-center">
+        <div>
+            <h1 class="text-5xl md:text-6xl font-bold leading-tight">
+                <span class="gradient-text typing-cursor">Learn to Automate</span><br>
+                <span class="text-slate-300">with Harsha Bhai</span>
+            </h1>
+            <p class="text-lg text-slate-400 mt-6 leading-relaxed">
+                Master <strong class="text-white">Batch Scripting</strong>, unlock <strong class="text-white">Python</strong>,
+                and conquer <strong class="text-white">Shell Scripting</strong>. 46 hands-on tutorials, real code practice,
+                and exams that test your skills.
+            </p>
+            <div class="flex flex-wrap gap-4 mt-8">
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('dashboard') }}" class="btn-primary text-lg px-8 py-4">
+                    <i class="fa-solid fa-grip"></i> Go to Dashboard
+                </a>
+                <a href="{{ url_for('course_list') }}" class="btn-secondary text-lg px-8 py-4">
+                    <i class="fa-solid fa-book"></i> Browse Courses
+                </a>
+                {% else %}
+                <a href="{{ url_for('auth_login') }}" class="btn-primary text-lg px-8 py-4">
+                    <i class="fa-solid fa-right-to-bracket"></i> Login
+                </a>
+                <a href="{{ url_for('auth_login') }}" class="btn-secondary text-lg px-8 py-4">
+                    <i class="fa-solid fa-right-to-bracket"></i> Login
+                </a>
+                {% endif %}
+            </div>
+            <div class="flex items-center gap-8 mt-10 text-sm text-slate-500">
+                <span><i class="fa-solid fa-video text-blue-400"></i> 46 Lessons</span>
+                <span><i class="fa-solid fa-code text-purple-400"></i> Code Lab</span>
+                <span><i class="fa-solid fa-certificate text-amber-400"></i> Premium Certificate</span>
+            </div>
+        </div>
+        <div class="hidden md:block relative" data-aos="fade-left" data-aos-delay="200">
+            <div class="relative">
+                <div class="w-96 h-96 mx-auto rounded-3xl bg-gradient-to-br from-blue-500/20 via-purple-500/20 to-pink-500/20 animate-pulse"></div>
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <div class="text-center">
+                        <i class="fa-solid fa-terminal text-8xl gradient-text"></i>
+                        <p class="mt-4 text-slate-500 font-mono text-sm">C:\&gt; start learning.bat</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-16" data-aos="fade-up">
+    <h2 class="text-3xl font-bold text-center mb-12">
+        <span class="gradient-text">Available Courses</span>
+    </h2>
+    <div class="grid md:grid-cols-3 gap-8">
+        {% set course_colors = {'Batch Scripting': 'from-blue-500 to-blue-600', 'Python Programming': 'from-green-500 to-green-600', 'Shell Scripting': 'from-orange-500 to-orange-600'} %}
+        {% for course in courses %}
+        <div class="card p-6 overflow-hidden group" data-aos="fade-up" data-aos-delay="{{ loop.index * 100 }}">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br {{ course_colors.get(course.title, 'from-blue-500 to-purple-600') }} flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition-transform">
+                {{ course.icon or '📚' }}
+            </div>
+            <h3 class="text-xl font-bold mb-2">{{ course.title }}</h3>
+            <p class="text-sm text-slate-400 mb-4">{{ course.short_desc }}</p>
+            {% if course.is_locked %}
+            <div class="flex items-center gap-2 text-amber-400 text-sm mb-4">
+                <i class="fa-solid fa-lock"></i>
+                <span>{% if course.unlock_condition == 'batch_exam_passed' %}Complete Batch Scripting & pass exam{% else %}Coming soon{% endif %}</span>
+            </div>
+            {% else %}
+            <div class="flex items-center gap-2 text-emerald-400 text-sm mb-4">
+                <i class="fa-solid fa-unlock"></i>
+                <span>{{ course.total_lessons }} lessons</span>
+            </div>
+            {% endif %}
+            {% if current_user.is_authenticated and not course.is_locked %}
+            <a href="{{ url_for('course_view', slug=course.slug) }}" class="btn-primary text-sm w-full justify-center">Start Learning</a>
+            {% elif not current_user.is_authenticated and not course.is_locked %}
+                    <a href="{{ url_for('auth_login') }}" class="btn-primary text-sm w-full justify-center">Login to Enroll</a>
+            {% else %}
+            <button class="btn-secondary text-sm w-full justify-center opacity-50 cursor-not-allowed" disabled><i class="fa-solid fa-lock"></i> Locked</button>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="py-16" data-aos="fade-up">
+    <div class="grid md:grid-cols-4 gap-6">
+        <div class="card p-6 text-center">
+            <div class="text-4xl gradient-text font-bold">46</div>
+            <p class="text-sm text-slate-400 mt-2">Batch Script Lessons</p>
+        </div>
+        <div class="card p-6 text-center">
+            <div class="text-4xl gradient-text font-bold">10</div>
+            <p class="text-sm text-slate-400 mt-2">Exam Paper Sets</p>
+        </div>
+        <div class="card p-6 text-center">
+            <div class="text-4xl gradient-text font-bold">50</div>
+            <p class="text-sm text-slate-400 mt-2">Exam Questions</p>
+        </div>
+        <div class="card p-6 text-center">
+            <div class="text-4xl gradient-text font-bold">1</div>
+            <p class="text-sm text-slate-400 mt-2">Harsha Bhai 😎</p>
+        </div>
+    </div>
+</section>
+
+<section class="py-16 text-center" data-aos="fade-up">
+    <div class="card p-12 max-w-2xl mx-auto border-blue-500/20">
+        <i class="fa-solid fa-mobile-screen-button text-6xl gradient-text mb-4"></i>
+        <h2 class="text-2xl font-bold mb-4">Download Android App</h2>
+        <p class="text-slate-400 mb-6">Access courses, code lab, and Termux terminal on your phone.</p>
+        <a href="{{ url_for('download_apk') }}" class="btn-primary text-lg px-8 py-4">
+            <i class="fa-brands fa-android"></i> Download APK (v1.0)
+        </a>
+    </div>
+</section>
+{% endblock %}

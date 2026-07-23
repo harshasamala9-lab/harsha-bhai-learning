@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Code Lab{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/editor/editor.main.min.css">
+<style>
+    #editor-container { height: 60vh; border-radius: 0.75rem; overflow: hidden; border: 1px solid rgba(113, 113, 122, 0.1); }
+    #terminal { height: 200px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.5; background: #0a0f1a; border-radius: 0.75rem; }
+    .terminal-line { padding: 1px 16px; white-space: pre-wrap; word-break: break-all; }
+    .terminal-line.output { color: #e2e8f0; }
+    .terminal-line.error { color: #ef4444; }
+    .terminal-line.system { color: #64748b; font-style: italic; }
+    .terminal-line.success { color: #22c55e; }
+    .terminal-prompt { color: #ef4444; }
+    .terminal-cursor::after { content: '█'; animation: blink 1s infinite; color: #ef4444; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    .language-select { background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(113, 113, 122, 0.2); border-radius: 0.75rem; padding: 0.5rem 1rem; color: #e2e8f0; outline: none; }
+    .language-select:focus { border-color: #dc2626; }
+</style>
+{% endblock %}
+{% block content %}
+<div data-aos="fade-up">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-3xl font-bold"><i class="fa-solid fa-terminal gradient-text"></i> Code Lab</h1>
+            <p class="text-zinc-400 mt-1">Write and execute batch, shell, or Python code in real-time.</p>
+        </div>
+        <button onclick="submitToDb()" class="btn-secondary text-sm"><i class="fa-solid fa-database"></i> Submit to DB</button>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2">
+            <div class="flex items-center gap-3 mb-3">
+                <select id="language" class="language-select">
+                    <option value="batch">Batch Script (.bat)</option>
+                    <option value="shell">Shell Script (.sh)</option>
+                    <option value="python">Python (.py)</option>
+                </select>
+                <button onclick="runCode()" class="btn-primary text-sm"><i class="fa-solid fa-play"></i> Run</button>
+                <button onclick="clearEditor()" class="btn-secondary text-sm"><i class="fa-solid fa-trash"></i> Clear</button>
+                <span id="status" class="text-xs text-zinc-500 ml-auto">Ready</span>
+            </div>
+            <div id="editor-container"></div>
+        </div>
+
+        <div>
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold flex items-center gap-2"><i class="fa-solid fa-terminal text-red-400"></i> Terminal</h3>
+                <button onclick="clearTerminal()" class="text-xs text-zinc-500 hover:text-white transition-colors">Clear</button>
+            </div>
+            <div id="terminal" class="card p-0 border-0">
+                <div class="p-4 text-sm text-zinc-500">
+                    <div class="terminal-line system">Harsha Bhai Code Lab v1.0</div>
+                    <div class="terminal-line system">Type your code and click Run</div>
+                    <div class="terminal-line system text-xs">Sandboxed execution • 10s timeout</div>
+                    <div class="terminal-prompt mt-2">C:\&gt; <span class="terminal-cursor"></span></div>
+                </div>
+            </div>
+
+            <div class="card p-4 mt-4">
+                <h4 class="text-sm font-semibold mb-2">Shortcuts</h4>
+                <div class="text-xs text-zinc-500 space-y-1">
+                    <p><kbd class="px-1.5 py-0.5 rounded bg-zinc-700/50">Ctrl+Enter</kbd> Run code</p>
+                    <p><kbd class="px-1.5 py-0.5 rounded bg-zinc-700/50">Ctrl+S</kbd> Submit to DB</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+<script>
+let editor;
+require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs' }});
+require(['vs/editor/editor.main'], function() {
+    editor = monaco.editor.create(document.getElementById('editor-container'), {
+        value: '@echo off\necho Hello, Harsha Bhai Learning!\npause',
+        language: 'batch',
+        theme: 'vs-dark',
+        fontSize: 14,
+        minimap: { enabled: false },
+        automaticLayout: true,
+        scrollBeyondLastLine: false,
+        wordWrap: 'on'
+    });
+
+    document.getElementById('language').addEventListener('change', function() {
+        const langMap = { batch: 'batch', shell: 'shell', python: 'python' };
+        monaco.editor.setModelLanguage(editor.getModel(), langMap[this.value]);
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); runCode(); }
+        if (e.ctrlKey && e.key === 's') { e.preventDefault(); submitToDb(); }
+    });
+});
+
+function runCode() {
+    const code = editor.getValue();
+    const language = document.getElementById('language').value;
+    if (!code.trim()) { appendTerminal('No code to run.', 'system'); return; }
+    document.getElementById('status').textContent = 'Running...';
+    appendTerminal(`\n> Running ${language.toUpperCase()} script...`, 'system');
+    fetch('/api/execute', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+        body: JSON.stringify({ code, language })
+    })
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById('status').textContent = 'Done';
+        if (data.output) {
+            data.output.split('\n').forEach(line => {
+                appendTerminal(line, data.error ? 'error' : 'output');
+            });
+        }
+        if (!data.error) appendTerminal('\n✓ Execution completed', 'success');
+        else appendTerminal('\n✗ Execution failed', 'error');
+    })
+    .catch(err => {
+        document.getElementById('status').textContent = 'Error';
+        appendTerminal(`Error: ${err.message}`, 'error');
+    });
+}
+
+function submitToDb() {
+    const code = editor.getValue();
+    const language = document.getElementById('language').value;
+    if (!code.trim()) { alert('Write some code first!'); return; }
+    fetch('/api/submit-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+        body: JSON.stringify({ code, language, lesson_id: '' })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            appendTerminal('\n✓ Code submitted to database for review!', 'success');
+            alert('Code submitted successfully!');
+        }
+    });
+}
+
+function appendTerminal(text, type) {
+    const terminal = document.getElementById('terminal');
+    const div = document.createElement('div');
+    div.className = `terminal-line ${type || 'output'}`;
+    div.textContent = text;
+    terminal.appendChild(div);
+    terminal.scrollTop = terminal.scrollHeight;
+}
+
+function clearTerminal() {
+    const terminal = document.getElementById('terminal');
+    terminal.innerHTML = `
+        <div class="p-4 text-sm text-zinc-500">
+            <div class="terminal-line system">Terminal cleared</div>
+            <div class="terminal-prompt mt-2">C:\\&gt; <span class="terminal-cursor"></span></div>
+        </div>
+    `;
+}
+
+function clearEditor() {
+    if (editor && confirm('Clear editor?')) editor.setValue('');
+}
+</script>
+{% endblock %}

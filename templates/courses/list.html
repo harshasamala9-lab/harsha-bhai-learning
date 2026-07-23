@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Courses{% endblock %}
+{% block content %}
+<div data-aos="fade-up">
+    <h1 class="text-3xl font-bold mb-2 terminal-glow">Available Courses</h1>
+    <p class="text-red-400/60 mb-8">Complete Batch Script to unlock Python. Python to unlock Shell Scripting.</p>
+
+    <div class="space-y-6">
+        {% for course in courses %}
+        {% set cslug = course.slug %}
+        {% set cprogress = user_progress.get(cslug, 0) %}
+        <div class="card-cyber overflow-hidden group" data-aos="fade-up" data-aos-delay="{{ loop.index * 100 }}">
+            <div class="p-6">
+                <div class="flex items-start justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500/20 to-red-800/30 flex items-center justify-center text-3xl border border-red-800/30">
+                            {{ course.icon or '📚' }}
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-200">{{ course.title }}</h2>
+                            <p class="text-sm text-red-400/60 mt-1">{{ course.short_desc }}</p>
+                            <div class="flex items-center gap-4 mt-2 text-xs text-red-400/50">
+                                <span><i class="fa-solid fa-video mr-1"></i>{{ course.total_lessons }} lessons</span>
+                                {% if not course.is_locked %}
+                                <span><i class="fa-solid fa-chart-line mr-1"></i>{{ cprogress }}% complete</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        {% if course.is_locked %}
+                        <span class="px-4 py-2 rounded-xl bg-red-500/15 text-red-400 text-sm border border-red-500/30">
+                            <i class="fa-solid fa-lock mr-1"></i> Locked
+                        </span>
+                        {% else %}
+                        <span class="px-4 py-2 rounded-xl bg-red-500/15 text-red-300 text-sm border border-red-500/30">
+                            <i class="fa-solid fa-unlock mr-1"></i> Available
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if course.is_locked %}
+                <div class="mt-4 p-4 rounded-xl bg-red-900/15 border border-red-800/30">
+                    <div class="flex items-center gap-2 text-red-400 text-sm">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>{% if course.unlock_condition == 'batch_exam_passed' %}🔒 Complete <strong>Batch Scripting</strong> at 100% and pass the exam to unlock Python.{% else %}🔒 Coming soon — stay tuned!{% endif %}</span>
+                    </div>
+                </div>
+                {% else %}
+                <div class="mt-4">
+                    <div class="progress-bar-cyber">
+                        <div class="progress-fill-red" style="width: {{ cprogress }}%"></div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <a href="{{ url_for('course_view', slug=cslug) }}" class="btn-primary">
+                        <i class="fa-solid fa-play"></i> {{ 'Continue' if cprogress > 0 else 'Start' }} Learning
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if not course.is_locked and cprogress == 100 %}
+            <div class="px-6 pb-6">
+                <div class="p-4 rounded-xl bg-gradient-to-r from-red-500/15 to-red-700/15 border border-red-500/25 text-center">
+                    <i class="fa-solid fa-check-circle text-red-400 text-xl"></i>
+                    <span class="text-red-300 font-semibold ml-2">Course Complete! Take the exam to unlock next course.</span>
+                    <a href="{{ url_for('exam_list') }}" class="btn-primary text-sm ml-4 py-2 px-4">Go to Exams</a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

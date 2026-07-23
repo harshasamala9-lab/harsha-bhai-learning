@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Lesson Content - {{ lesson.title }}{% endblock %}
+{% block content %}
+<div data-aos="fade-up" class="max-w-3xl mx-auto">
+    <div class="flex items-center gap-4 mb-6">
+        <a href="{{ url_for('admin_videos') }}" class="btn-secondary text-sm py-2 px-3"><i class="fa-solid fa-arrow-left"></i></a>
+        <div>
+            <h1 class="text-2xl font-bold"><i class="fa-solid fa-file-alt text-red-400"></i> Lesson Content</h1>
+            <p class="text-sm text-zinc-400">{{ lesson.title }}</p>
+        </div>
+    </div>
+
+    <!-- Upload Content File (PDF, etc.) -->
+    <div class="card p-6 mb-6">
+        <h3 class="font-semibold mb-4"><i class="fa-solid fa-upload text-emerald-400"></i> Upload Content File (PDF, DOC, ZIP, etc.)</h3>
+        <form method="POST" enctype="multipart/form-data" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-zinc-300 mb-2">Content File</label>
+                <input type="file" name="content_file" accept=".pdf,.doc,.docx,.txt,.zip,.rar,.ppt,.pptx" class="input-field">
+                <p class="text-xs text-zinc-500 mt-1">Max 16MB. Supported: PDF, DOC, DOCX, TXT, ZIP, RAR, PPT, PPTX</p>
+            </div>
+            <button type="submit" class="btn-primary">
+                <i class="fa-solid fa-upload"></i> Upload File
+            </button>
+        </form>
+        
+        {% if lesson.content_file %}
+        <div class="mt-4 p-4 rounded-lg bg-zinc-800/50 border border-emerald-500/30">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-file-pdf text-red-400 text-2xl"></i>
+                    <div>
+                        <p class="font-medium">{{ lesson.content_file }}</p>
+                        <p class="text-xs text-zinc-400">Uploaded: {{ lesson.content_updated_at.strftime('%Y-%m-%d %H:%M') if lesson.content_updated_at else 'Unknown' }}</p>
+                    </div>
+                </div>
+                <form method="POST" action="{{ url_for('admin_delete_lesson_content', lesson_id=lesson._id) }}" class="inline" onsubmit="return confirm('Delete this file?')">
+                    <button class="text-xs px-3 py-1.5 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors">
+                        <i class="fa-solid fa-trash"></i> Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Lesson Notes/Description -->
+    <div class="card p-6 mb-6">
+        <h3 class="font-semibold mb-4"><i class="fa-solid fa-pen-to-square text-red-400"></i> Lesson Notes / Description</h3>
+        <form method="POST" class="space-y-4">
+            <textarea name="lesson_notes" rows="10" class="input-field font-mono text-sm" placeholder="Enter lesson notes, description, code snippets, or any additional content...">{{ lesson.lesson_notes or '' }}</textarea>
+            <button type="submit" class="btn-primary">
+                <i class="fa-solid fa-save"></i> Save Notes
+            </button>
+        </form>
+        {% if lesson.lesson_notes %}
+        <div class="mt-4 p-4 rounded-lg bg-zinc-800/50">
+            <p class="text-xs text-zinc-500">Last updated: {{ lesson.content_updated_at.strftime('%Y-%m-%d %H:%M') if lesson.content_updated_at else 'Unknown' }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Lesson Info -->
+    <div class="card p-6 border-red-500/20">
+        <h3 class="font-semibold mb-4"><i class="fa-solid fa-info-circle text-red-400"></i> Lesson Information</h3>
+        <div class="grid grid-cols-2 gap-4 text-sm">
+            <div>
+                <span class="text-zinc-500">Module:</span>
+                <span class="font-mono ml-2">{{ lesson.module }}</span>
+            </div>
+            <div>
+                <span class="text-zinc-500">Order:</span>
+                <span class="font-mono ml-2">{{ lesson.order }}</span>
+            </div>
+            <div>
+                <span class="text-zinc-500">YouTube ID:</span>
+                <span class="font-mono ml-2">{{ lesson.youtube_id or 'Not set' }}</span>
+            </div>
+            <div>
+                <span class="text-zinc-500">Duration:</span>
+                <span class="font-mono ml-2">{{ lesson.duration or 'N/A' }}</span>
+            </div>
+            <div class="col-span-2">
+                <span class="text-zinc-500">Content File:</span>
+                <span class="font-mono ml-2">{{ lesson.content_file or 'None' }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

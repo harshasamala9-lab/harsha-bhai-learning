@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Quiz: {{ lesson.title }}{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto" data-aos="fade-up" x-data="quizController()">
+    <div class="flex items-center gap-4 mb-6">
+        <a href="{{ url_for('lesson_view', slug=lesson.course_slug or 'batch-scripting', lesson_id=lesson._id) }}" class="btn-secondary text-sm py-2 px-3"><i class="fa-solid fa-arrow-left"></i></a>
+        <div>
+            <p class="text-xs text-zinc-500">Lesson Quiz</p>
+            <h1 class="text-2xl font-bold terminal-glow">{{ lesson.title }}</h1>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 mb-8">
+        <div class="card p-4 text-center">
+            <div class="text-2xl font-bold gradient-text">{{ quiz.total_points }}</div>
+            <div class="text-xs text-zinc-400">Total Points</div>
+        </div>
+        <div class="card p-4 text-center">
+            <div class="text-2xl font-bold gradient-text">{{ quiz.questions|length }}</div>
+            <div class="text-xs text-zinc-400">Questions</div>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('lesson_quiz', slug=lesson.course_slug or 'batch-scripting', lesson_id=lesson._id) }}" id="quizForm" @submit.prevent="submitQuiz()">
+        {% for q in quiz.questions %}
+        {% set q_index = loop.index0 %}
+        <div class="card p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <span class="text-sm px-3 py-1 rounded-full bg-red-500/20 text-red-400">Question {{ loop.index }}</span>
+                <span class="text-sm text-amber-400">{{ q.points }} point{% if q.points != 1 %}s{% endif %}</span>
+            </div>
+            <p class="text-zinc-200 mb-4 text-lg">{{ q.question_text }}</p>
+            <div class="space-y-3">
+                {% for option in q.options %}
+                {% set option_label = ['A', 'B', 'C', 'D'][loop.index0] %}
+                <label class="flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all duration-200" :class="answers['{{ q._id }}'] === {{ loop.index0 }} ? 'border-red-500 bg-red-900/20' : 'border-zinc-700/50 hover:border-zinc-600'">
+                    <input type="radio" name="q_{{ q._id }}" value="{{ loop.index0 }}" x-model="answers['{{ q._id }}']" class="appearance-none w-4 h-4 rounded-full border-2 border-zinc-600 checked:border-red-500 checked:bg-red-500 transition-all duration-200" :checked="answers['{{ q._id }}'] === {{ loop.index0 }}">
+                    <span class="text-sm font-mono" :class="answers['{{ q._id }}'] === {{ loop.index0 }} ? 'text-red-300' : 'text-zinc-400'">
+                        <span class="text-red-400 font-bold">{{ option_label }})</span> {{ option }}
+                    </span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+
+        <div class="flex items-center gap-4 mt-8">
+            <button type="submit" class="btn-primary text-lg px-8 py-4 flex-1 justify-center" :disabled="submitted" x-text="submitted ? 'Submitting...' : 'Submit Quiz'">
+            </button>
+            <a href="{{ url_for('lesson_view', slug=lesson.course_slug or 'batch-scripting', lesson_id=lesson._id) }}" class="btn-secondary text-lg px-6 py-4">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+
+<script>
+function quizController() {
+    return {
+        answers: {},
+        submitted: false,
+        submitQuiz() {
+            if (this.submitted) return;
+            let unanswered = [];
+            {% for q in quiz.questions %}
+            if (this.answers['{{ q._id }}'] === undefined) unanswered.push({{ loop.index }});
+            {% endfor %}
+            if (unanswered.length > 0) {
+                alert('Please answer all questions before submitting.\nUnanswered: Q' + unanswered.join(', Q'));
+                return;
+            }
+            if (!confirm('Submit your quiz? You cannot change answers after submission.')) return;
+            this.submitted = true;
+            document.getElementById('quizForm').submit();
+        }
+    };
+}
+</script>
+{% endblock %}

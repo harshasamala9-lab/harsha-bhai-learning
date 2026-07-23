@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Create Student{% endblock %}
+{% block content %}
+<div data-aos="fade-up" class="max-w-2xl mx-auto">
+    <div class="flex items-center gap-4 mb-6">
+        <a href="{{ url_for('admin_users') }}" class="btn-secondary text-sm py-2 px-3"><i class="fa-solid fa-arrow-left"></i></a>
+        <h1 class="text-2xl font-bold"><i class="fa-solid fa-user-plus text-emerald-400"></i> Create Student Account</h1>
+    </div>
+
+    <form method="POST" class="space-y-6">
+        <div class="card p-6">
+            <h3 class="font-semibold mb-4">Student Details</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-zinc-300 mb-2">Username (Student ID)</label>
+                    <input type="text" name="username" required class="input-field" placeholder="Enter student ID">
+                    <p class="text-xs text-zinc-500 mt-1">This will be their login ID</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-zinc-300 mb-2">Email</label>
+                    <input type="email" name="email" required class="input-field" placeholder="student@example.com">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-zinc-300 mb-2">Password</label>
+                    <input type="password" name="password" required minlength="6" class="input-field" placeholder="Minimum 6 characters">
+                    <p class="text-xs text-zinc-500 mt-1">Admin will share this with the student</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <input type="checkbox" name="is_premium" id="is_premium" class="w-4 h-4 rounded border-red-800 bg-zinc-700">
+                    <label for="is_premium" class="text-sm">Grant Premium Access</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-6 border-amber-500/20">
+            <h3 class="font-semibold mb-3 text-amber-400"><i class="fa-solid fa-info-circle"></i> Note</h3>
+            <p class="text-sm text-zinc-400">After creation, share the Student ID (username) and Password with the student. They can login at <code class="text-red-400">/login</code>.</p>
+        </div>
+
+        <div class="flex gap-3">
+            <button type="submit" class="btn-primary flex-1 justify-center py-3 text-lg">
+                <i class="fa-solid fa-user-plus"></i> Create Student
+            </button>
+            <a href="{{ url_for('admin_users') }}" class="btn-secondary flex-1 justify-center py-3 text-lg">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

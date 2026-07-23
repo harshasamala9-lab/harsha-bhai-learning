@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: harsha_mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: harsha_bhai_learning
+
+  flask_app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: harsha_flask
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    depends_on:
+      - mongodb
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/harsha_bhai_learning
+      SECRET_KEY: harsha_bhai_super_secret_key_2026
+      JWT_SECRET: harsha_bhai_jwt_secret_2026
+      FLASK_ENV: production
+    volumes:
+      - ./uploads:/app/uploads
+      - ./static/videos:/app/static/videos
+      - ./static:/app/static
+
+volumes:
+  mongodb_data:

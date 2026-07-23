@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Quiz Results{% endblock %}
+{% block content %}
+<div data-aos="fade-up" class="max-w-6xl mx-auto">
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+        <div>
+            <h1 class="text-2xl font-bold"><i class="fa-solid fa-chart-bar text-red-400"></i> Quiz Results</h1>
+            <p class="text-sm text-zinc-400">All student quiz attempts</p>
+        </div>
+    </div>
+
+    <div class="card p-6 overflow-x-auto">
+        {% if attempts %}
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b border-red-900/30 text-left">
+                    <th class="pb-3 pr-4 text-zinc-400 font-semibold">Student</th>
+                    <th class="pb-3 pr-4 text-zinc-400 font-semibold">Lesson</th>
+                    <th class="pb-3 pr-4 text-zinc-400 font-semibold text-center">Score</th>
+                    <th class="pb-3 pr-4 text-zinc-400 font-semibold text-center">Total</th>
+                    <th class="pb-3 pr-4 text-zinc-400 font-semibold text-center">Percentage</th>
+                    <th class="pb-3 pr-4 text-zinc-400 font-semibold text-center">Passed?</th>
+                    <th class="pb-3 text-zinc-400 font-semibold">Submitted At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for attempt in attempts %}
+                <tr class="border-b border-red-900/10 hover:bg-red-900/10 transition-colors">
+                    <td class="py-3 pr-4">
+                        <span class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-md bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center text-white font-bold text-xs">{{ attempt.username[0]|upper }}</div>
+                            <span class="font-mono">{{ attempt.username }}</span>
+                        </span>
+                    </td>
+                    <td class="py-3 pr-4 text-zinc-300">{{ attempt.lesson_title }}</td>
+                    <td class="py-3 pr-4 text-center font-mono text-red-400 font-semibold">{{ attempt.score }}</td>
+                    <td class="py-3 pr-4 text-center font-mono text-zinc-400">{{ attempt.total }}</td>
+                    <td class="py-3 pr-4 text-center font-mono">{{ "%.1f"|format(attempt.percentage) }}%</td>
+                    <td class="py-3 pr-4 text-center">
+                        {% if attempt.passed %}
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-900/20 text-emerald-400 border border-emerald-800/30">
+                            <i class="fa-solid fa-check-circle"></i> Passed
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-900/20 text-red-400 border border-red-800/30">
+                            <i class="fa-solid fa-times-circle"></i> Failed
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="py-3 text-zinc-500 text-xs">{{ attempt.submitted_at.strftime('%Y-%m-%d %H:%M') if attempt.submitted_at is not string else attempt.submitted_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-12">
+            <i class="fa-solid fa-clipboard-question text-5xl text-zinc-700 mb-4"></i>
+            <p class="text-zinc-500 text-lg">No quiz attempts yet.</p>
+            <p class="text-zinc-600 text-sm mt-1">Quiz results will appear here once students submit their quizzes.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

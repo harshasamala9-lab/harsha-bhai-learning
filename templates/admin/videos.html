@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Video Management{% endblock %}
+{% block content %}
+<div data-aos="fade-up">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold"><i class="fa-solid fa-video text-red-400"></i> Batch Script Video Manager</h1>
+            <p class="text-sm text-zinc-400 mt-1">Download videos from YouTube playlist using yt-dlp script</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('admin_dashboard') }}" class="btn-secondary text-sm"><i class="fa-solid fa-arrow-left"></i> Back</a>
+            <button onclick="window.open('{{ url_for('static', filename='videos') }}', '_blank')" class="btn-primary text-sm">
+                <i class="fa-solid fa-folder-open"></i> Videos Folder
+            </button>
+        </div>
+    </div>
+
+    <div class="card p-6 mb-6 border-red-500/20">
+        <h3 class="font-semibold mb-3">📥 Download All 46 Videos</h3>
+        <p class="text-sm text-zinc-400 mb-4">Run this script to download all videos from the "Automate With Rakesh" Batch Script playlist.</p>
+        <div class="glass p-4 rounded-xl mb-4">
+            <pre class="text-xs text-emerald-400 font-mono overflow-x-auto"># Run this command in PowerShell / CMD:
+cd E:\Project batch script\harsha_bhai_learning
+python download_videos.py</pre>
+        </div>
+        <p class="text-xs text-zinc-500">Videos will be saved to <code class="text-red-400">static/videos/</code> and organized by module.</p>
+    </div>
+
+    <div class="card overflow-hidden">
+        <div class="p-4 border-b border-red-900/50">
+            <h3 class="font-semibold">{{ videos|length }} Lessons in Database</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-red-900/50 bg-zinc-800/50">
+                        <th class="text-left p-3">#</th>
+                        <th class="text-left p-3">Title</th>
+                        <th class="text-center p-3">Module</th>
+                        <th class="text-center p-3">Duration</th>
+                        <th class="text-center p-3">YouTube</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in videos %}
+                    <tr class="border-b border-red-900/30 hover:bg-zinc-700/20">
+                        <td class="p-3 text-zinc-400">{{ v.order }}</td>
+                        <td class="p-3 font-medium">{{ v.title }}</td>
+                        <td class="p-3 text-center text-xs text-zinc-400">{{ v.module }}</td>
+                        <td class="p-3 text-center text-zinc-400">{{ v.duration or 'N/A' }}</td>
+                        <td class="p-3 text-center">
+                            {% if v.youtube_url %}
+                            <a href="{{ v.youtube_url }}" target="_blank" class="text-red-400 hover:text-red-300"><i class="fa-brands fa-youtube"></i></a>
+                            {% else %}
+                            <span class="text-zinc-600">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="p-6 text-center text-zinc-500">No videos seeded yet. Run seed script.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

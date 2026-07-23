@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Quiz Result - {{ lesson.title }}{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto" data-aos="fade-up">
+    <div class="flex items-center gap-4 mb-6">
+        <a href="{{ url_for('lesson_view', slug=lesson.course_slug or 'batch-scripting', lesson_id=lesson._id) }}" class="btn-secondary text-sm py-2 px-3"><i class="fa-solid fa-arrow-left"></i></a>
+        <div>
+            <p class="text-xs text-zinc-500">Quiz Result</p>
+            <h1 class="text-2xl font-bold terminal-glow">{{ lesson.title }}</h1>
+        </div>
+    </div>
+
+    <div class="card p-8 text-center mb-8">
+        <div class="w-20 h-20 rounded-2xl mx-auto mb-4 flex items-center justify-center text-5xl {% if attempt.passed %}bg-emerald-500/20{% else %}bg-red-500/20{% endif %}">
+            {% if attempt.passed %}
+            <i class="fa-solid fa-check-circle text-emerald-400"></i>
+            {% else %}
+            <i class="fa-solid fa-xmark-circle text-red-400"></i>
+            {% endif %}
+        </div>
+        <h2 class="text-3xl font-bold mb-2 {% if attempt.passed %}text-emerald-400{% else %}text-red-400{% endif %}">
+            {% if attempt.passed %}Passed!{% else %}Try Again{% endif %}
+        </h2>
+        <div class="flex items-center justify-center gap-8 my-4">
+            <div>
+                <div class="text-4xl font-bold gradient-text">{{ attempt.score }}/{{ attempt.total }}</div>
+                <div class="text-xs text-zinc-500 mt-1">Score</div>
+            </div>
+            <div class="w-px h-12 bg-red-800/30"></div>
+            <div>
+                <div class="text-4xl font-bold gradient-text">{{ attempt.percentage }}%</div>
+                <div class="text-xs text-zinc-500 mt-1">Percentage</div>
+            </div>
+        </div>
+        <div class="progress-bar max-w-md mx-auto mb-2">
+            <div class="progress-fill" style="width: {{ attempt.percentage }}%"></div>
+        </div>
+        <p class="text-sm text-zinc-400 mt-4">
+            {% if attempt.passed %}
+            <i class="fa-solid fa-trophy text-emerald-400"></i> Great job! You passed the quiz.
+            {% else %}
+            <i class="fa-solid fa-rotate text-red-400"></i> Don't give up! Review the lesson and try again.
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="space-y-4">
+        <h3 class="text-lg font-semibold flex items-center gap-2"><i class="fa-solid fa-list-check text-red-400"></i> Detailed Breakdown</h3>
+        {% for q in quiz.questions %}
+        {% set q_id = q._id %}
+        {% set student_idx = answers.get(q_id, attempt.answers.get(q_id)) %}
+        {% set correct_idx = q.correct_option_index %}
+        {% set is_correct = student_idx == correct_idx %}
+        <div class="card p-6 {% if is_correct %}border-l-4 border-l-emerald-500{% else %}border-l-4 border-l-red-500{% endif %}">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-sm px-3 py-1 rounded-full bg-red-500/20 text-red-400">Q{{ loop.index }}</span>
+                    {% if is_correct %}
+                    <span class="text-emerald-400"><i class="fa-solid fa-check-circle"></i> Correct</span>
+                    {% else %}
+                    <span class="text-red-400"><i class="fa-solid fa-xmark-circle"></i> Incorrect</span>
+                    {% endif %}
+                </div>
+                <span class="text-sm text-zinc-500">{{ q.points }} pts</span>
+            </div>
+            <p class="text-zinc-200 mb-4">{{ q.question_text }}</p>
+            <div class="grid sm:grid-cols-2 gap-3 text-sm">
+                <div class="p-3 rounded-lg {% if not is_correct %}bg-red-900/20 border border-red-800/40{% else %}bg-zinc-800/30 border border-zinc-700/30{% endif %}">
+                    <span class="text-xs text-zinc-500 block mb-1">Your Answer</span>
+                    {% if student_idx is not none %}
+                    <span class="{% if is_correct %}text-emerald-400{% else %}text-red-400{% endif %}">
+                        {{ ['A', 'B', 'C', 'D'][student_idx] }}) {{ q.options[student_idx] }}
+                    </span>
+                    {% else %}
+                    <span class="text-zinc-500 italic">Not answered</span>
+                    {% endif %}
+                </div>
+                {% if not is_correct %}
+                <div class="p-3 rounded-lg bg-emerald-900/20 border border-emerald-800/40">
+                    <span class="text-xs text-zinc-500 block mb-1">Correct Answer</span>
+                    <span class="text-emerald-400">
+                        {{ ['A', 'B', 'C', 'D'][correct_idx] }}) {{ q.options[correct_idx] }}
+                    </span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="flex items-center gap-4 mt-8">
+        {% if not attempt.passed %}
+        <a href="{{ url_for('lesson_quiz', slug=lesson.course_slug or 'batch-scripting', lesson_id=lesson._id) }}" class="btn-primary text-lg px-8 py-4 flex-1 justify-center">
+            <i class="fa-solid fa-rotate"></i> Retry Quiz
+        </a>
+        {% endif %}
+        <a href="{{ url_for('lesson_view', slug=lesson.course_slug or 'batch-scripting', lesson_id=lesson._id) }}" class="btn-secondary text-lg px-6 py-4 {% if attempt.passed %}flex-1 justify-center{% endif %}">
+            <i class="fa-solid fa-arrow-left"></i> Back to Lesson
+        </a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Grade Exams{% endblock %}
+{% block content %}
+<div data-aos="fade-up">
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold"><i class="fa-solid fa-file-pen text-red-400"></i> Exam Submissions</h1>
+        <div class="flex items-center gap-2">
+            {% for status in ['pending', 'graded', 'invalidated', 'all'] %}
+            <a href="{{ url_for('admin_exams', status=status) }}" class="text-xs px-3 py-1.5 rounded-lg {% if current_status == status %}bg-red-500/20 text-red-400 border border-red-500/30{% else %}bg-zinc-700/30 text-zinc-400 hover:bg-zinc-700/50{% endif %} transition-colors">
+                {{ status|title }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-red-900/50 bg-zinc-800/50">
+                        <th class="text-left p-4">Set</th>
+                        <th class="text-left p-4">User</th>
+                        <th class="text-center p-4">Submitted</th>
+                        <th class="text-center p-4">Status</th>
+                        <th class="text-center p-4">Tab Switches</th>
+                        <th class="text-center p-4">Score</th>
+                        <th class="text-right p-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sub in submissions %}
+                    <tr class="border-b border-red-900/30 hover:bg-zinc-700/20 transition-colors">
+                        <td class="p-4 font-medium">Set {{ sub.set_number }}</td>
+                        <td class="p-4 text-zinc-400">{{ sub.get('username', 'N/A') }}</td>
+                        <td class="p-4 text-center text-zinc-400 text-xs">{{ sub.submitted_at.strftime('%d %b %Y %H:%M') if sub.submitted_at else 'N/A' }}</td>
+                        <td class="p-4 text-center">
+                            <span class="text-xs px-2 py-1 rounded-full {% if sub.status == 'pending' %}bg-amber-500/20 text-amber-400{% elif sub.status == 'graded' %}bg-emerald-500/20 text-emerald-400{% else %}bg-red-500/20 text-red-400{% endif %}">
+                                {{ sub.status|title }}
+                            </span>
+                        </td>
+                        <td class="p-4 text-center">
+                            <span class="font-mono {% if sub.tab_switches > 2 %}text-red-400{% else %}text-zinc-400{% endif %}">
+                                {{ sub.tab_switches or 0 }}
+                            </span>
+                        </td>
+                        <td class="p-4 text-center">
+                            {% if sub.score is not none %}
+                            <span class="font-bold {% if sub.score >= 70 %}text-emerald-400{% else %}text-red-400{% endif %}">{{ sub.score }}%</span>
+                            {% else %}
+                            <span class="text-zinc-500">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4 text-right">
+                            {% if sub.status == 'pending' %}
+                            <a href="{{ url_for('admin_grade_exam', submission_id=sub._id) }}" class="btn-primary text-xs py-1.5 px-3">
+                                <i class="fa-solid fa-check"></i> Grade
+                            </a>
+                            {% elif sub.status == 'graded' %}
+                            <a href="{{ url_for('admin_grade_exam', submission_id=sub._id) }}" class="btn-secondary text-xs py-1.5 px-3">
+                                <i class="fa-solid fa-eye"></i> View
+                            </a>
+                            {% endif %}
+                            {% if sub.status == 'pending' and sub.tab_switches > 2 %}
+                            <form method="POST" action="{{ url_for('admin_invalidate_exam', submission_id=sub._id) }}" class="inline" onsubmit="return confirm('Invalidate this exam?')">
+                                <button class="text-xs px-3 py-1.5 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30"><i class="fa-solid fa-ban"></i></button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="p-8 text-center text-zinc-500">No submissions found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

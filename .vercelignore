@@ -1,0 +1,13 @@
+venv
+.env
+__pycache__
+*.pyc
+instance
+uploads
+mobile/node_modules
+mobile/android
+mobile/www
+static/videos
+.git
+*.log
+test_*.py
