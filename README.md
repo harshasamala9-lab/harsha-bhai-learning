@@ -56,10 +56,6 @@ python run.py
 | http://localhost:5000/login | Login |
 | http://localhost:5000/admin | Admin panel |
 
-### Admin Login
-- Username: `harsha_bhai`
-- Password: `Admin@123`
-
 ## Download Videos
 
 To download all 46 batch scripting videos from YouTube:
